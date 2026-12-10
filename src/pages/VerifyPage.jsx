@@ -151,22 +151,23 @@ export default function VerifyPage() {
     <div
       style={{
         minHeight: '100vh',
-        background: '#F5F8FD',
+        background:
+          'radial-gradient(900px 480px at 50% -10%, rgba(29, 95, 224, 0.14), transparent 65%), #F3F6FC',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '1.25rem 1rem',
+        padding: '1.5rem 1rem',
       }}
     >
       <main
         style={{
           width: '100%',
-          maxWidth: '460px',
+          maxWidth: '470px',
           background: '#FFFFFF',
-          borderRadius: '20px',
-          border: '1px solid #E3EAF4',
-          boxShadow: '0 18px 40px -24px rgba(10, 42, 102, 0.28)',
+          borderRadius: '22px',
+          border: '1px solid rgba(203, 213, 225, 0.85)',
+          boxShadow: '0 26px 60px -28px rgba(10, 42, 102, 0.34), 0 0 0 1px rgba(15, 23, 42, 0.03)',
           overflow: 'hidden',
         }}
       >

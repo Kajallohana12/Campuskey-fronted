@@ -1,27 +1,43 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { FEATURES } from '../features'
 
-const roleLabels = {
-  Student: 'Student Scholar',
-  DepartmentAdmin: 'Department Administrator',
-  ExamAdmin: 'Examination Controller',
-  Librarian: 'Chief Librarian',
-  LabAdmin: 'Computing Lab Admin',
-  SuperAdmin: 'System Super Administrator',
-  SecurityGuard: 'Campus Security Officer',
-  Ssc: 'Student Affairs Officer',
+const roleBadges = {
+  Student: { bg: 'rgba(59, 130, 246, 0.18)', color: '#93C5FD', text: 'STUDENT' },
+  DepartmentAdmin: { bg: 'rgba(16, 185, 129, 0.18)', color: '#6EE7B7', text: 'DEPT ADMIN' },
+  SuperAdmin: { bg: 'rgba(245, 158, 11, 0.2)', color: '#FCD34D', text: 'SUPER ADMIN' },
+  SecurityGuard: { bg: 'rgba(168, 85, 247, 0.2)', color: '#D8B4FE', text: 'SECURITY' },
+  Librarian: { bg: 'rgba(14, 165, 233, 0.2)', color: '#7DD3FC', text: 'LIBRARY' },
+  ExamAdmin: { bg: 'rgba(244, 63, 94, 0.2)', color: '#FDA4AF', text: 'EXAM ADMIN' },
+  LabAdmin: { bg: 'rgba(20, 184, 166, 0.2)', color: '#5EEAD4', text: 'LAB ADMIN' },
+  Ssc: { bg: 'rgba(245, 158, 11, 0.2)', color: '#FDE68A', text: 'SSC' },
 }
 
-const roleBadges = {
-  Student: { bg: '#EDF3FE', color: '#1D5FE0', text: 'STUDENT' },
-  DepartmentAdmin: { bg: '#E7F6EF', color: '#146C4E', text: 'DEPT ADMIN' },
-  SuperAdmin: { bg: '#FFF6E0', color: '#8A5A00', text: 'SUPER ADMIN' },
-  SecurityGuard: { bg: '#F3E8FF', color: '#7E22CE', text: 'SECURITY' },
-  Librarian: { bg: '#E0F2FE', color: '#0369A1', text: 'LIBRARY' },
-  ExamAdmin: { bg: '#FFE4E6', color: '#BE123C', text: 'EXAM ADMIN' },
-  LabAdmin: { bg: '#ECFDF5', color: '#047857', text: 'LAB ADMIN' },
+const topbarRolePills = {
+  Student: { bg: '#EDF3FE', color: '#1D5FE0', text: 'Student' },
+  DepartmentAdmin: { bg: '#E7F6EF', color: '#146C4E', text: 'Dept Admin' },
+  SuperAdmin: { bg: '#FFF6E0', color: '#8A5A00', text: 'Super Admin' },
+  SecurityGuard: { bg: '#F3E8FF', color: '#7E22CE', text: 'Security' },
+  Librarian: { bg: '#E0F2FE', color: '#0369A1', text: 'Library' },
+  ExamAdmin: { bg: '#FFE4E6', color: '#BE123C', text: 'Exam Admin' },
+  LabAdmin: { bg: '#ECFDF5', color: '#047857', text: 'Lab Admin' },
   Ssc: { bg: '#FEF3C7', color: '#B45309', text: 'SSC' },
+}
+
+function getRouteMeta(pathname) {
+  if (pathname === '/') return { section: 'Overview', title: 'Dashboard' }
+  if (pathname.startsWith('/add-student')) return { section: 'Administration', title: 'Add Student' }
+  if (pathname.includes('/card-preview')) return { section: 'Administration', title: 'Student Card Preview' }
+  if (pathname.startsWith('/students')) return { section: 'Administration', title: 'Students Directory' }
+  if (pathname.startsWith('/card-requests')) return { section: 'Administration', title: 'Card Requests' }
+  if (pathname.startsWith('/my-card')) return { section: 'Student Services', title: 'Digital ID Card' }
+  if (pathname.startsWith('/face')) return { section: 'Student Services', title: 'Face Biometrics' }
+  if (pathname.startsWith('/borrow')) return { section: 'Student Services', title: 'Borrow & Lend Exchange' }
+  if (pathname.startsWith('/scan')) return { section: 'Campus Security', title: 'Gate QR Verification' }
+  if (pathname.startsWith('/departments')) return { section: 'Governance', title: 'Departments' }
+  if (pathname.startsWith('/staff')) return { section: 'Governance', title: 'Staff Management' }
+  return { section: 'CampusKey', title: 'Portal' }
 }
 
 function initials(name) {
@@ -36,21 +52,47 @@ function initials(name) {
 export default function Layout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const [drawerOpen, setDrawerOpen] = useState(false)
+
   const canManageStudents = ['DepartmentAdmin', 'SuperAdmin'].includes(user.role)
   const isStudent = user.role === 'Student'
   const canScan = ['SecurityGuard', 'SuperAdmin'].includes(user.role)
   const isSuperAdmin = user.role === 'SuperAdmin'
+
+  useEffect(() => {
+    setDrawerOpen(false)
+  }, [location.pathname])
 
   async function handleSignOut() {
     await logout()
     navigate('/login', { replace: true })
   }
 
-  const roleBadge = roleBadges[user.role] ?? { bg: '#EDF3FE', color: '#1D5FE0', text: user.role }
+  const roleBadge = roleBadges[user.role] ?? {
+    bg: 'rgba(59, 130, 246, 0.18)',
+    color: '#93C5FD',
+    text: user.role,
+  }
+  const topPill = topbarRolePills[user.role] ?? {
+    bg: '#EDF3FE',
+    color: '#1D5FE0',
+    text: user.role,
+  }
+  const routeMeta = getRouteMeta(location.pathname)
 
   return (
-    <div className="shell">
-      <aside className="sidebar">
+    <div className="shell ck-exec-shell">
+      {drawerOpen && (
+        <button
+          type="button"
+          className="ck-drawer-backdrop"
+          aria-label="Close navigation menu"
+          onClick={() => setDrawerOpen(false)}
+        />
+      )}
+
+      <aside className={`sidebar ck-exec-sidebar ${drawerOpen ? 'is-open' : ''}`}>
         {/* Executive University Brand Header */}
         <div className="sidebar-brand-box">
           <div className="brand-crest-wrapper">
@@ -59,19 +101,18 @@ export default function Layout() {
                 <path
                   d="M12 2L3 6V12C3 17.5 6.8 22.2 12 23.5C17.2 22.2 21 17.5 21 12V6L12 2Z"
                   fill="url(#crestGrad)"
-                  stroke="#3B82F6"
+                  stroke="#93C5FD"
                   strokeWidth="1.2"
                 />
                 <path
                   d="M9 8.5V13.5C9 15.2 10.3 16.5 12 16.5C13.7 16.5 15 15.2 15 13.5V8.5"
                   stroke="#FFFFFF"
-                  strokeWidth="1.8"
+                  strokeWidth="1.9"
                   strokeLinecap="round"
                 />
                 <defs>
                   <linearGradient id="crestGrad" x1="3" y1="2" x2="21" y2="23.5" gradientUnits="userSpaceOnUse">
-                    <stop stopColor="#0A2A66" />
-                    <stop offset="0.5" stopColor="#1D5FE0" />
+                    <stop stopColor="#1D5FE0" />
                     <stop offset="1" stopColor="#0284C7" />
                   </linearGradient>
                 </defs>
@@ -247,11 +288,11 @@ export default function Layout() {
           )}
         </nav>
 
-        {/* Unified Executive System & Academic Badge */}
+        {/* Executive Operational & Academic Footer Card */}
         <div className="sidebar-meta-card">
           <div className="sidebar-meta-top">
             <span className="status-indicator-dot" />
-            <span className="sidebar-meta-sys">System Online · SQL Server 2025</span>
+            <span className="sidebar-meta-sys">Identity Services Online</span>
           </div>
           <div className="sidebar-meta-fyp">
             <strong>Kajal Lohana</strong>
@@ -270,7 +311,7 @@ export default function Layout() {
               </div>
             </div>
           </div>
-          <button type="button" className="btn btn-ghost-light btn-signout" onClick={handleSignOut}>
+          <button type="button" className="btn btn-signout" onClick={handleSignOut}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
               <polyline points="16 17 21 12 16 7" />
@@ -281,9 +322,51 @@ export default function Layout() {
         </div>
       </aside>
 
-      <main className="main">
-        <Outlet />
-      </main>
+      <div className="ck-workspace-col">
+        <header className="ck-topbar">
+          <div className="ck-topbar-left">
+            <button
+              type="button"
+              className="ck-menu-toggle"
+              aria-label="Open navigation menu"
+              onClick={() => setDrawerOpen((open) => !open)}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+
+            <div className="ck-breadcrumb">
+              <span className="ck-breadcrumb-section">{routeMeta.section}</span>
+              <span className="ck-breadcrumb-sep">/</span>
+              <strong className="ck-breadcrumb-title">{routeMeta.title}</strong>
+            </div>
+          </div>
+
+          <div className="ck-topbar-right">
+            <div className="ck-topbar-status">
+              <span className="status-indicator-dot" />
+              <span>Encrypted · Live</span>
+            </div>
+
+            <div className="ck-topbar-user">
+              <span className="ck-topbar-avatar">{initials(user.fullName ?? user.username)}</span>
+              <div className="ck-topbar-user-copy">
+                <strong>{user.fullName ?? user.username}</strong>
+                <span style={{ backgroundColor: topPill.bg, color: topPill.color }}>
+                  {topPill.text}
+                </span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main className="main ck-exec-main">
+          <Outlet />
+        </main>
+      </div>
     </div>
   )
 }

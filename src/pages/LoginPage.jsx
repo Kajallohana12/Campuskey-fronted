@@ -10,6 +10,7 @@ export default function LoginPage() {
   const notice = location.state?.notice
 
   const [form, setForm] = useState({ username: '', password: '' })
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [setupRequired, setSetupRequired] = useState(false)
@@ -245,8 +246,11 @@ export default function LoginPage() {
           padding: '1rem 1.25rem',
           maxWidth: '34rem',
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
-            <span style={{ fontSize: '0.9rem' }}>🎓</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FCD34D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+              <path d="M6 12v5c3 3 9 3 12 0v-5" />
+            </svg>
             <span style={{ fontSize: '0.66rem', fontWeight: '800', letterSpacing: '0.12em', color: '#FCD34D', textTransform: 'uppercase' }}>
               FYP ENGINEERING SHOWCASE
             </span>
@@ -429,9 +433,13 @@ export default function LoginPage() {
 
             {/* Embedded 2FA Verification Form on Card */}
             <div style={{ padding: '24px 24px 20px', textAlign: 'center' }}>
-              <div style={{ display: 'inline-block', background: '#fef2f2', border: '1px solid #fecaca', padding: '3px 10px', borderRadius: '20px', marginBottom: '10px' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#fef2f2', border: '1px solid #fecaca', padding: '4px 12px', borderRadius: '20px', marginBottom: '10px' }}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
                 <span style={{ fontSize: '11px', fontWeight: '700', color: '#dc2626', letterSpacing: '0.6px', textTransform: 'uppercase' }}>
-                  🔒 Identity Access Locked
+                  Identity Access Locked
                 </span>
               </div>
 
@@ -439,8 +447,12 @@ export default function LoginPage() {
                 Enter the 6-digit code sent to your personal email:
               </div>
 
-              <div style={{ display: 'inline-block', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '4px 12px', fontSize: '13px', fontWeight: '700', color: '#0b2545', marginBottom: '16px' }}>
-                ✉️ {twoFactor.maskedEmail}
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '5px 12px', fontSize: '13px', fontWeight: '700', color: '#0b2545', marginBottom: '16px' }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1D5FE0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+                <span>{twoFactor.maskedEmail}</span>
               </div>
 
               {resendNotice && <p className="notice" style={{ textAlign: 'left', margin: '0 0 12px' }}>{resendNotice}</p>}
@@ -498,7 +510,7 @@ export default function LoginPage() {
                   background: 'linear-gradient(135deg, #0284c7 0%, #1e40af 100%)',
                 }}
               >
-                {busy ? 'Unlocking Card…' : '🔓 Verify & Unlock ID Card'}
+                {busy ? 'Unlocking Card…' : 'Verify & Unlock ID Card'}
               </button>
 
               {/* Resend & Cancel */}
@@ -525,7 +537,7 @@ export default function LoginPage() {
                     onClick={handleResendCode}
                     disabled={resendBusy}
                   >
-                    {resendBusy ? 'Sending…' : '↻ Resend Code'}
+                    {resendBusy ? 'Sending…' : 'Resend Code'}
                   </button>
                 )}
 
@@ -540,7 +552,7 @@ export default function LoginPage() {
                     setResendNotice('')
                   }}
                 >
-                  ← Sign In As Another User
+                  Sign In As Another User
                 </button>
               </div>
             </div>
@@ -604,14 +616,24 @@ export default function LoginPage() {
                 <span>Password</span>
                 <span style={{ fontSize: '11px', color: '#64748B' }}>First time? Use temporary password</span>
               </span>
-              <input
-                type="password"
-                autoComplete="current-password"
-                value={form.password}
-                onChange={update('password')}
-                placeholder="Account password or temporary password"
-                required
-              />
+              <div className="ck-password-wrap">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={form.password}
+                  onChange={update('password')}
+                  placeholder="Account password or temporary password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="ck-password-toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
               <small style={{ color: '#5B6B85', fontSize: '11px', marginTop: '3px', display: 'block' }}>
                 First-time login? Use the temporary password issued by your university.
               </small>
@@ -624,7 +646,7 @@ export default function LoginPage() {
             {/* Quick Demo Access Bar for Evaluation / Testing */}
             <div className="demo-credentials-box" style={{ marginTop: '1.25rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                <span className="demo-credentials-label">⚡ 1-TAP DEMO ACCESS</span>
+                <span className="demo-credentials-label">QUICK DEMO ACCESS</span>
                 <span style={{ fontSize: '10px', color: '#64748B' }}>Click to auto-fill</span>
               </div>
               <div className="demo-credentials-pills">
