@@ -4,25 +4,25 @@ import { useAuth } from '../auth/AuthContext'
 import { FEATURES } from '../features'
 
 const roleBadges = {
-  Student: { bg: 'rgba(59, 130, 246, 0.18)', color: '#93C5FD', text: 'STUDENT' },
+  Student: { bg: 'rgba(59, 130, 246, 0.2)', color: '#BFDBFE', text: 'STUDENT' },
   DepartmentAdmin: { bg: 'rgba(16, 185, 129, 0.18)', color: '#6EE7B7', text: 'DEPT ADMIN' },
-  SuperAdmin: { bg: 'rgba(245, 158, 11, 0.2)', color: '#FCD34D', text: 'SUPER ADMIN' },
+  SuperAdmin: { bg: 'rgba(56, 189, 248, 0.18)', color: '#BAE6FD', text: 'SUPER ADMIN' },
   SecurityGuard: { bg: 'rgba(168, 85, 247, 0.2)', color: '#D8B4FE', text: 'SECURITY' },
   Librarian: { bg: 'rgba(14, 165, 233, 0.2)', color: '#7DD3FC', text: 'LIBRARY' },
   ExamAdmin: { bg: 'rgba(244, 63, 94, 0.2)', color: '#FDA4AF', text: 'EXAM ADMIN' },
   LabAdmin: { bg: 'rgba(20, 184, 166, 0.2)', color: '#5EEAD4', text: 'LAB ADMIN' },
-  Ssc: { bg: 'rgba(245, 158, 11, 0.2)', color: '#FDE68A', text: 'SSC' },
+  Ssc: { bg: 'rgba(99, 102, 241, 0.22)', color: '#C7D2FE', text: 'SSC' },
 }
 
 const topbarRolePills = {
   Student: { bg: '#EDF3FE', color: '#1D5FE0', text: 'Student' },
   DepartmentAdmin: { bg: '#E7F6EF', color: '#146C4E', text: 'Dept Admin' },
-  SuperAdmin: { bg: '#FFF6E0', color: '#8A5A00', text: 'Super Admin' },
+  SuperAdmin: { bg: '#EDF3FE', color: '#0A2A66', text: 'Super Admin' },
   SecurityGuard: { bg: '#F3E8FF', color: '#7E22CE', text: 'Security' },
   Librarian: { bg: '#E0F2FE', color: '#0369A1', text: 'Library' },
   ExamAdmin: { bg: '#FFE4E6', color: '#BE123C', text: 'Exam Admin' },
   LabAdmin: { bg: '#ECFDF5', color: '#047857', text: 'Lab Admin' },
-  Ssc: { bg: '#FEF3C7', color: '#B45309', text: 'SSC' },
+  Ssc: { bg: '#EEF2FF', color: '#4338CA', text: 'SSC' },
 }
 
 function getRouteMeta(pathname) {

@@ -4551,7 +4551,7 @@ code {
 }
 
 .ck-exec-sidebar .brand-uni-tag {
-  color: #fcd34d;
+  color: #7dd3fc;
   letter-spacing: 0.16em;
 }
 
@@ -4693,9 +4693,10 @@ code {
 
 .ck-exec-sidebar .user-role-badge {
   display: inline-block;
-  margin-top: 3px;
-  padding: 2px 7px;
-  border-radius: 6px;
+  margin-top: 4px;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(147, 197, 253, 0.24);
   font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -5011,102 +5012,106 @@ h3 {
   margin-bottom: 0.65rem;
 }
 
-/* Compact Sidebar & Topbar */
+/* Balanced Executive Sidebar & Topbar */
 .ck-exec-shell {
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: 256px minmax(0, 1fr);
 }
 
 .ck-exec-sidebar {
-  padding: 1rem 0.85rem 0.9rem;
+  padding: 1.2rem 1rem 1rem;
 }
 
 .ck-exec-sidebar .sidebar-brand-box {
-  gap: 0.65rem;
+  gap: 0.78rem;
 }
 
 .ck-exec-sidebar .brand-crest {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
 }
 
 .ck-exec-sidebar .brand-crest svg {
-  width: 19px;
-  height: 19px;
+  width: 21px;
+  height: 21px;
 }
 
 .ck-exec-sidebar .brand-uni-tag {
-  font-size: 0.56rem;
+  font-size: 0.6rem;
 }
 
 .ck-exec-sidebar .brand-title {
-  font-size: 1rem;
+  font-size: 1.08rem;
 }
 
 .ck-exec-sidebar .brand-sub {
-  font-size: 0.64rem;
+  font-size: 0.68rem;
+}
+
+.ck-exec-sidebar .nav {
+  gap: 0.24rem;
 }
 
 .ck-exec-sidebar .nav-section-title {
-  font-size: 0.58rem;
-  margin: 0.85rem 0 0.25rem 0.55rem;
+  font-size: 0.61rem;
+  margin: 1rem 0 0.3rem 0.6rem;
 }
 
 .ck-exec-sidebar .nav-link {
-  padding: 0.5rem 0.72rem;
-  font-size: 0.815rem;
-  gap: 0.6rem;
-  border-radius: 9px;
-}
-
-.ck-exec-sidebar .nav-icon {
-  width: 15px;
-  height: 15px;
-}
-
-.ck-exec-sidebar .sidebar-meta-card {
-  padding: 0.6rem 0.72rem;
+  padding: 0.58rem 0.82rem;
+  font-size: 0.845rem;
+  gap: 0.7rem;
   border-radius: 10px;
 }
 
+.ck-exec-sidebar .nav-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.ck-exec-sidebar .sidebar-meta-card {
+  padding: 0.72rem 0.84rem;
+  border-radius: 11px;
+}
+
 .ck-exec-sidebar .sidebar-meta-top {
-  padding-bottom: 0.42rem;
-  margin-bottom: 0.42rem;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.5rem;
 }
 
 .ck-exec-sidebar .sidebar-meta-sys {
-  font-size: 0.67rem;
+  font-size: 0.7rem;
 }
 
 .ck-exec-sidebar .sidebar-meta-fyp strong {
-  font-size: 0.78rem;
+  font-size: 0.82rem;
 }
 
 .ck-exec-sidebar .sidebar-meta-fyp small {
-  font-size: 0.65rem;
+  font-size: 0.68rem;
 }
 
 .ck-exec-sidebar .sidebar-footer {
-  margin-top: 0.55rem;
-  padding-top: 0.65rem;
-  gap: 0.55rem;
+  margin-top: 0.68rem;
+  padding-top: 0.78rem;
+  gap: 0.65rem;
 }
 
 .ck-exec-sidebar .avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  font-size: 0.74rem;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 0.78rem;
 }
 
 .ck-exec-sidebar .user-meta strong {
-  font-size: 0.8rem;
+  font-size: 0.84rem;
 }
 
 .ck-exec-sidebar .btn-signout {
-  padding: 0.45rem 0.75rem;
-  font-size: 0.78rem;
-  border-radius: 8px;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.81rem;
+  border-radius: 9px;
 }
 
 .ck-topbar {
