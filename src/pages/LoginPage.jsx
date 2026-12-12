@@ -23,6 +23,10 @@ export default function LoginPage() {
   const [countdown, setCountdown] = useState(60)
   const inputRefs = useRef([])
 
+  // Forgot Password (Email Reset Link) state
+  const [resetFlow, setResetFlow] = useState(null) // null | { sent: false | true, username, maskedEmail?, message? }
+  const [resetCountdown, setResetCountdown] = useState(0)
+
   const [changedNotice] = useState(() =>
     sessionStorage.getItem('campuskey.passwordChanged')
       ? 'Password changed. Sign in again with your new password.'
@@ -65,6 +69,54 @@ export default function LoginPage() {
     }, 1000)
     return () => clearInterval(timer)
   }, [twoFactor, countdown])
+
+  // Countdown timer for Password Reset Link resend
+  useEffect(() => {
+    if (!resetFlow?.sent || resetCountdown <= 0) return
+    const timer = setInterval(() => {
+      setResetCountdown((prev) => (prev > 0 ? prev - 1 : 0))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [resetFlow?.sent, resetCountdown])
+
+  function openResetFlow() {
+    setError('')
+    setResetCountdown(0)
+    setResetFlow({ sent: false, username: form.username.trim() })
+  }
+
+  function closeResetFlow() {
+    setResetFlow(null)
+    setError('')
+    setResetCountdown(0)
+  }
+
+  async function handleSendResetLink(event) {
+    if (event) event.preventDefault()
+    if (busy) return
+    const usernameToReset = (resetFlow?.username || '').trim()
+    if (!usernameToReset) {
+      setError('Enter your username or student registration number.')
+      return
+    }
+
+    setError('')
+    setBusy(true)
+    try {
+      const res = await api.forgotPassword(usernameToReset)
+      setResetFlow({
+        sent: true,
+        username: usernameToReset,
+        maskedEmail: res.maskedEmail,
+        message: res.message,
+      })
+      setResetCountdown(60)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   function update(field) {
     return (event) => setForm((current) => ({ ...current, [field]: event.target.value }))
@@ -575,6 +627,123 @@ export default function LoginPage() {
               <span>CAMPUSKEY SECURE ID</span>
             </div>
           </div>
+        ) : resetFlow ? (
+          <form className="card auth-card" onSubmit={handleSendResetLink}>
+            {resetFlow.sent ? (
+              <div style={{ textAlign: 'center', padding: '0.5rem 0' }}>
+                <div
+                  style={{
+                    width: '56px',
+                    height: '56px',
+                    borderRadius: '50%',
+                    background: '#ECFDF5',
+                    border: '2px solid #A7F3D0',
+                    color: '#047857',
+                    display: 'grid',
+                    placeItems: 'center',
+                    fontSize: '26px',
+                    fontWeight: '900',
+                    margin: '0 auto 1rem',
+                  }}
+                >
+                  ✓
+                </div>
+                <h2 style={{ margin: '0 0 8px' }}>Check Your Email</h2>
+                <p style={{ fontSize: '13.5px', color: '#5B6B85', lineHeight: 1.6, margin: '0 0 14px' }}>
+                  We sent a secure password reset link to{' '}
+                  <strong style={{ color: '#0A2A66' }}>{resetFlow.maskedEmail}</strong>. Open your email and click{' '}
+                  <strong>Reset Password</strong> to set a new password.
+                </p>
+
+                {error && <p className="form-error">{error}</p>}
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '1rem' }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-block"
+                    onClick={closeResetFlow}
+                    style={{ fontWeight: '700' }}
+                  >
+                    Back to Sign in
+                  </button>
+
+                  {resetCountdown > 0 ? (
+                    <span style={{ fontSize: '12.5px', color: '#64748B' }}>
+                      Didn&apos;t receive the email? Resend in <strong>{resetCountdown}s</strong>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={handleSendResetLink}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: '#1D5FE0',
+                        fontWeight: '700',
+                        fontSize: '13px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {busy ? 'Sending…' : 'Send Reset Link Again'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <>
+                <header style={{ marginBottom: '1rem' }}>
+                  <h2 style={{ margin: 0 }}>Forgot Password</h2>
+                  <p style={{ marginTop: '4px', fontSize: '13px', color: '#5B6B85' }}>
+                    Enter your registration number or username and we&apos;ll email you a secure link to reset your password.
+                  </p>
+                </header>
+
+                {error && <p className="form-error">{error}</p>}
+
+                <label className="field">
+                  <span>Username or Registration Number</span>
+                  <input
+                    autoFocus
+                    autoComplete="username"
+                    value={resetFlow.username}
+                    onChange={(event) =>
+                      setResetFlow((current) => ({ ...current, username: event.target.value }))
+                    }
+                    placeholder="e.g. 2380111 or campus.admin"
+                    required
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-block"
+                  disabled={busy}
+                  style={{ marginTop: '0.5rem', fontWeight: '700' }}
+                >
+                  {busy ? 'Sending Reset Link…' : 'Send Reset Link'}
+                </button>
+
+                <p className="auth-alt" style={{ marginTop: '1rem', borderTop: '1px solid #F1F5F9', paddingTop: '0.75rem', fontSize: '12.5px' }}>
+                  Remembered your password?{' '}
+                  <button
+                    type="button"
+                    onClick={closeResetFlow}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#1D5FE0',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      padding: 0,
+                    }}
+                  >
+                    Back to Sign in
+                  </button>
+                </p>
+              </>
+            )}
+          </form>
         ) : (
           <form className="card auth-card" onSubmit={handleSubmit}>
             <header style={{ marginBottom: '1rem' }}>
@@ -614,7 +783,21 @@ export default function LoginPage() {
             <label className="field">
               <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>Password</span>
-                <span style={{ fontSize: '11px', color: '#64748B' }}>First time? Use temporary password</span>
+                <button
+                  type="button"
+                  onClick={openResetFlow}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#1D5FE0',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                >
+                  Forgot password?
+                </button>
               </span>
               <div className="ck-password-wrap">
                 <input

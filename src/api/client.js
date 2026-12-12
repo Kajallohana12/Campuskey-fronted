@@ -113,6 +113,14 @@ export const api = {
       retry: false,
     }),
 
+  forgotPassword: (username) =>
+    apiRequest('/api/v1/auth/forgot-password', {
+      method: 'POST',
+      body: { username },
+      auth: false,
+      retry: false,
+    }),
+
   logout: (refreshToken) =>
     apiRequest('/api/v1/auth/logout', {
       method: 'POST',
