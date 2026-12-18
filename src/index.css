@@ -5343,3 +5343,132 @@ textarea {
     margin: 0 auto;
   }
 }
+
+/* ==========================================================================
+   Digital ID Card Biometric Face Unlock Gate (Web Parity with Mobile)
+   ========================================================================== */
+
+.card-biometric-gate {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  border: 1px solid #dbe5f5;
+  box-shadow: 0 10px 30px -18px rgba(10, 42, 102, 0.2);
+}
+
+.card-biometric-gate-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.card-biometric-gate-head h2 {
+  margin: 0.45rem 0 0.35rem;
+  color: #0a2a66;
+}
+
+.card-lock-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: #edf3fe;
+  color: #1d5fe0;
+  border: 1px solid #c7dafc;
+}
+
+.card-biometric-student-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 12px;
+  background: #f5f8fd;
+  border: 1px solid #e3eaf4;
+}
+
+.card-biometric-student-pill strong {
+  display: block;
+  font-size: 0.86rem;
+  color: #0a2a66;
+}
+
+.card-biometric-student-pill small {
+  display: block;
+  font-size: 0.75rem;
+  color: #5b6b85;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.card-biometric-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #0a2a66;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.card-biometric-scanner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.card-biometric-viewport {
+  width: min(460px, 100%);
+  margin: 0 auto;
+}
+
+.card-biometric-actions {
+  justify-content: center;
+}
+
+.card-biometric-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.25rem;
+  border-radius: 12px;
+  background: #f5f8fd;
+  border: 1px dashed #cbd8ec;
+}
+
+.card-biometric-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 1.05rem;
+  border-radius: 12px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 0.86rem;
+}
+
+.card-biometric-banner-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.card-biometric-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}

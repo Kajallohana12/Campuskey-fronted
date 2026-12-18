@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
+import { useAuth } from '../auth/AuthContext'
 
 function formatDateTime(value) {
   if (!value) return '—'
@@ -40,6 +41,7 @@ function describeError(error) {
 }
 
 export default function FacePage() {
+  const { markFaceVerified } = useAuth()
   const [status, setStatus] = useState(null)
   const [attempts, setAttempts] = useState([])
   const [loading, setLoading] = useState(true)
@@ -174,6 +176,9 @@ export default function FacePage() {
         setResult({ kind: 'register', ...registered })
       } else {
         const verified = await api.verifyFace(imageBase64, challenge.nonce)
+        if (verified?.success) {
+          markFaceVerified()
+        }
         setResult({ kind: 'verify', ...verified })
       }
 
@@ -216,6 +221,9 @@ export default function FacePage() {
         setResult({ kind: 'register', ...registered })
       } else {
         const verified = await api.verifyFace(imageBase64, challenge.nonce)
+        if (verified?.success) {
+          markFaceVerified()
+        }
         setResult({ kind: 'verify', ...verified })
       }
 
