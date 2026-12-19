@@ -288,35 +288,6 @@ export default function LoginPage() {
           <li>Peer-to-peer resource exchange with 20 library essentials</li>
           <li>Role-scoped departmental audit &amp; security clearance</li>
         </ul>
-
-        {/* Academic FYP Panel Showcase Card on Login */}
-        <div style={{
-          background: 'rgba(255, 255, 255, 0.08)',
-          backdropFilter: 'blur(12px)',
-          border: '1px solid rgba(255, 255, 255, 0.16)',
-          borderRadius: '14px',
-          padding: '1rem 1.25rem',
-          maxWidth: '34rem',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FCD34D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-              <path d="M6 12v5c3 3 9 3 12 0v-5" />
-            </svg>
-            <span style={{ fontSize: '0.66rem', fontWeight: '800', letterSpacing: '0.12em', color: '#FCD34D', textTransform: 'uppercase' }}>
-              FYP ENGINEERING SHOWCASE
-            </span>
-          </div>
-          <div style={{ fontSize: '1rem', fontWeight: '800', color: '#ffffff', letterSpacing: '-0.01em' }}>
-            Kajal Lohana
-          </div>
-          <div style={{ fontSize: '0.78rem', fontWeight: '600', color: '#93C5FD', marginTop: '0.15rem' }}>
-            Registration No: 2380111 · BS Computer Science (BSCS)
-          </div>
-          <div style={{ fontSize: '0.72rem', color: '#CBD5E1', marginTop: '0.2rem' }}>
-            Faculty of Computing &amp; Engineering · University
-          </div>
-        </div>
       </section>
 
       <section className="auth-panel">
@@ -825,32 +796,6 @@ export default function LoginPage() {
             <button type="submit" className="btn btn-primary btn-block" disabled={busy} style={{ marginTop: '0.5rem', fontWeight: '700' }}>
               {busy ? 'Signing in…' : 'Sign In to CampusKey'}
             </button>
-
-            {/* Quick Demo Access Bar for Evaluation / Testing */}
-            <div className="demo-credentials-box" style={{ marginTop: '1.25rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                <span className="demo-credentials-label">QUICK DEMO ACCESS</span>
-                <span style={{ fontSize: '10px', color: '#64748B' }}>Click to auto-fill</span>
-              </div>
-              <div className="demo-credentials-pills">
-                <button
-                  type="button"
-                  className="demo-cred-btn"
-                  onClick={() => setForm({ username: 'campus.admin', password: 'CampusKey@2026' })}
-                >
-                  <span className="demo-role-tag">Admin</span>
-                  <code>campus.admin</code>
-                </button>
-                <button
-                  type="button"
-                  className="demo-cred-btn"
-                  onClick={() => setForm({ username: '2380111', password: 'CkYhhZsEESBx1' })}
-                >
-                  <span className="demo-role-tag student">Student</span>
-                  <code>2380111</code>
-                </button>
-              </div>
-            </div>
 
             <p className="auth-alt" style={{ marginTop: '1rem', borderTop: '1px solid #F1F5F9', paddingTop: '0.75rem', fontSize: '12px' }}>
               First time here? Use the credentials provided by your university.
