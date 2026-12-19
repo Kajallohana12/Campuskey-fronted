@@ -717,10 +717,15 @@ export default function LoginPage() {
           </form>
         ) : (
           <form className="card auth-card" onSubmit={handleSubmit}>
-            <header style={{ marginBottom: '1rem' }}>
-              <h2 style={{ margin: 0 }}>Sign in</h2>
-              <p style={{ marginTop: '4px', fontSize: '13px', color: '#5B6B85' }}>
-                Students &amp; staff sign in with their CampusKey credentials.
+            <header style={{ marginBottom: '1.25rem' }}>
+              <p className="eyebrow" style={{ marginBottom: '0.35rem' }}>
+                CAMPUSKEY PORTAL
+              </p>
+              <h2 style={{ margin: 0, fontSize: '1.5rem', color: '#0A2A66', letterSpacing: '-0.025em' }}>
+                Sign in
+              </h2>
+              <p style={{ marginTop: '6px', fontSize: '0.9rem', color: '#5B6B85' }}>
+                Enter your university credentials to continue.
               </p>
             </header>
 
@@ -734,49 +739,26 @@ export default function LoginPage() {
             {error && <p className="form-error">{error}</p>}
 
             <label className="field">
-              <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>Username</span>
-                <span style={{ fontSize: '11px', color: '#1D5FE0', fontWeight: '600' }}>Students: Registration Number</span>
-              </span>
+              <span>Username or Registration No</span>
               <input
                 autoComplete="username"
                 autoFocus
                 value={form.username}
                 onChange={update('username')}
-                placeholder="e.g. 2380111 or campus.admin"
+                placeholder="Registration number or staff username"
                 required
               />
-              <small style={{ color: '#5B6B85', fontSize: '11px', marginTop: '3px', display: 'block' }}>
-                Students enter Registration Number (e.g. <code>2380111</code>). Staff enter assigned username.
-              </small>
             </label>
 
             <label className="field">
-              <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>Password</span>
-                <button
-                  type="button"
-                  onClick={openResetFlow}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#1D5FE0',
-                    fontSize: '12px',
-                    fontWeight: '700',
-                    cursor: 'pointer',
-                    padding: 0,
-                  }}
-                >
-                  Forgot password?
-                </button>
-              </span>
+              <span>Password</span>
               <div className="ck-password-wrap">
                 <input
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   value={form.password}
                   onChange={update('password')}
-                  placeholder="Account password or temporary password"
+                  placeholder="Enter your password"
                   required
                 />
                 <button
@@ -788,18 +770,64 @@ export default function LoginPage() {
                   {showPassword ? 'Hide' : 'Show'}
                 </button>
               </div>
-              <small style={{ color: '#5B6B85', fontSize: '11px', marginTop: '3px', display: 'block' }}>
-                First-time login? Use the temporary password issued by your university.
-              </small>
             </label>
 
-            <button type="submit" className="btn btn-primary btn-block" disabled={busy} style={{ marginTop: '0.5rem', fontWeight: '700' }}>
-              {busy ? 'Signing in…' : 'Sign In to CampusKey'}
+            <button
+              type="submit"
+              className="btn btn-primary btn-block"
+              disabled={busy}
+              style={{ marginTop: '0.4rem', padding: '0.78rem 1.2rem', fontWeight: '700' }}
+            >
+              {busy ? 'Signing in…' : 'Sign In'}
             </button>
 
-            <p className="auth-alt" style={{ marginTop: '1rem', borderTop: '1px solid #F1F5F9', paddingTop: '0.75rem', fontSize: '12px' }}>
-              First time here? Use the credentials provided by your university.
-            </p>
+            <div style={{ textAlign: 'center', marginTop: '0.85rem' }}>
+              <button
+                type="button"
+                onClick={openResetFlow}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#1D5FE0',
+                  fontSize: '0.88rem',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  padding: '0.2rem 0.5rem',
+                }}
+              >
+                Forgot password?
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.45rem',
+                marginTop: '1.15rem',
+                paddingTop: '0.9rem',
+                borderTop: '1px solid #EEF2F8',
+                fontSize: '0.78rem',
+                color: '#64748B',
+              }}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#1D5FE0"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <span>Protected with CampusKey Two-Factor Verification</span>
+            </div>
           </form>
         )}
       </section>
