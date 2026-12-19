@@ -28,9 +28,11 @@ const topbarRolePills = {
 function getRouteMeta(pathname) {
   if (pathname === '/') return { section: 'Overview', title: 'Dashboard' }
   if (pathname.startsWith('/add-student')) return { section: 'Administration', title: 'Add Student' }
+  if (pathname.startsWith('/bulk-import')) return { section: 'Administration', title: 'Bulk Import Students' }
   if (pathname.includes('/card-preview')) return { section: 'Administration', title: 'Student Card Preview' }
   if (pathname.startsWith('/students')) return { section: 'Administration', title: 'Students Directory' }
   if (pathname.startsWith('/card-requests')) return { section: 'Administration', title: 'Card Requests' }
+  if (pathname.startsWith('/face-requests')) return { section: 'Administration', title: 'Face Re-Enroll Requests' }
   if (pathname.startsWith('/my-card')) return { section: 'Student Services', title: 'Digital ID Card' }
   if (pathname.startsWith('/face')) return { section: 'Student Services', title: 'Face Biometrics' }
   if (pathname.startsWith('/borrow')) return { section: 'Student Services', title: 'Borrow & Lend Exchange' }
@@ -163,6 +165,18 @@ export default function Layout() {
               </NavLink>
 
               <NavLink
+                to="/bulk-import"
+                className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
+              >
+                <svg className="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <span>Bulk Import</span>
+              </NavLink>
+
+              <NavLink
                 to="/students"
                 className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
               >
@@ -183,6 +197,17 @@ export default function Layout() {
                   <circle cx="6" cy="15" r="1" />
                 </svg>
                 <span>Card Requests</span>
+              </NavLink>
+
+              <NavLink
+                to="/face-requests"
+                className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
+              >
+                <svg className="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+                <span>Face Requests</span>
               </NavLink>
             </>
           )}
@@ -287,18 +312,6 @@ export default function Layout() {
             </>
           )}
         </nav>
-
-        {/* Executive Operational & Academic Footer Card */}
-        <div className="sidebar-meta-card">
-          <div className="sidebar-meta-top">
-            <span className="status-indicator-dot" />
-            <span className="sidebar-meta-sys">Identity Services Online</span>
-          </div>
-          <div className="sidebar-meta-fyp">
-            <strong>Kajal Lohana</strong>
-            <small>Reg: 2380111 · BS Computer Science</small>
-          </div>
-        </div>
 
         {/* User Session Footer */}
         <div className="sidebar-footer">

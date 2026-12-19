@@ -203,7 +203,7 @@ export default function MyCardPage() {
 
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('This browser does not expose a camera. Use a device with a webcam or upload a photo.')
+        throw new Error('This browser does not expose a camera. Use a device with a webcam or the mobile app.')
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -269,10 +269,16 @@ export default function MyCardPage() {
         return
       }
 
-      const reason = verified?.failureReason
-        ? verified.failureReason.replaceAll('_', ' ').toLowerCase()
-        : 'face did not match your enrolled profile'
-      setVerifyError(`Verification failed (${reason}). Centre your face in good lighting and try again.`)
+      const specificError =
+        verified?.failureMessage ||
+        (verified?.failureReason === 'LIVENESS_FAILED'
+          ? 'Spoof / static photo detected! Printed photos, static images, and phone screens are rejected. Please show your live face directly to the camera.'
+          : verified?.failureReason === 'FACE_MISMATCH'
+            ? 'Live face does not match your enrolled CampusKey profile. Ensure only the registered student is in front of the camera.'
+            : verified?.failureReason === 'LOW_QUALITY'
+              ? 'Face image is too blurry, dark, or far from the camera. Move closer in clear lighting and hold steady.'
+              : 'Face verification did not pass. Center your face in good lighting and try again.')
+      setVerifyError(specificError)
       api.faceStatus().then(setFaceStatus).catch(() => {})
     } catch (err) {
       setVerifyError(describeFaceError(err))
@@ -292,26 +298,6 @@ export default function MyCardPage() {
       await runBiometricVerification(imageBase64)
     } catch (err) {
       setVerifyError(err.message || 'Could not capture frame from camera.')
-    }
-  }
-
-  async function handleUploadAndUnlock(event) {
-    const file = event.target.files?.[0]
-    if (!file) return
-
-    setVerifyError('')
-    try {
-      const imageBase64 = await new Promise((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve(reader.result)
-        reader.onerror = reject
-        reader.readAsDataURL(file)
-      })
-      await runBiometricVerification(imageBase64)
-    } catch (err) {
-      setVerifyError(describeFaceError(err))
-    } finally {
-      event.target.value = ''
     }
   }
 
@@ -460,19 +446,6 @@ export default function MyCardPage() {
                       >
                         {cameraState === 'starting' ? 'Starting camera…' : 'Start Camera & Unlock'}
                       </button>
-                      <label
-                        className={`btn btn-secondary ${verifyBusy || !faceEngineReady || faceLocked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', margin: 0 }}
-                      >
-                        Upload photo
-                        <input
-                          type="file"
-                          accept="image/*"
-                          style={{ display: 'none' }}
-                          onChange={handleUploadAndUnlock}
-                          disabled={verifyBusy || !faceEngineReady || faceLocked}
-                        />
-                      </label>
                       <Link className="btn btn-ghost" to="/face">
                         Manage face profile
                       </Link>

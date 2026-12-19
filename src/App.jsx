@@ -8,6 +8,7 @@ import ChangePasswordPage from './pages/ChangePasswordPage'
 import DashboardPage from './pages/DashboardPage'
 import DepartmentsPage from './pages/DepartmentsPage'
 import FacePage from './pages/FacePage'
+import FaceRequestsPage from './pages/FaceRequestsPage'
 import LoginPage from './pages/LoginPage'
 import MyCardPage from './pages/MyCardPage'
 import ScanIdPage from './pages/ScanIdPage'
@@ -106,6 +107,14 @@ function AppRoutes() {
           }
         />
         <Route
+          path="/bulk-import"
+          element={
+            <RequireRole roles={['DepartmentAdmin', 'SuperAdmin']}>
+              <AddStudentPage defaultMode="bulk" />
+            </RequireRole>
+          }
+        />
+        <Route
           path="/students"
           element={
             <RequireRole roles={['DepartmentAdmin', 'SuperAdmin']}>
@@ -142,6 +151,14 @@ function AppRoutes() {
           element={
             <RequireRole roles={['DepartmentAdmin', 'SuperAdmin']}>
               <CardRequestsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/face-requests"
+          element={
+            <RequireRole roles={['DepartmentAdmin', 'SuperAdmin']}>
+              <FaceRequestsPage />
             </RequireRole>
           }
         />

@@ -19,11 +19,17 @@ function percent(value) {
 function describeError(error) {
   switch (error.code) {
     case 'FACE_NOT_DETECTED':
-      return 'No face was found. Fill the oval with your face, use good lighting and try again.'
+      return 'No face was detected. Center your face clearly inside the oval with good lighting and try again.'
     case 'FACE_LIVENESS_FAILED':
-      return 'The liveness check failed. Use a live person in front of the camera — photos, printed images and screens are rejected.'
+    case 'LIVENESS_FAILED':
+      return 'Spoof / static photo detected! Printed photos, static images, and phone/screen replays are rejected. Please show your live face directly to the camera.'
     case 'FACE_QUALITY_LOW':
-      return 'The image is too small or blurry. Move closer to the camera, hold still and retry.'
+    case 'LOW_QUALITY':
+      return 'The face image is too blurry, dark, or far from the camera. Move closer, hold still, and use clear lighting.'
+    case 'FACE_MISMATCH':
+      return 'Live face does not match your enrolled CampusKey profile. Make sure only the registered student is in front of the camera.'
+    case 'FACE_REENROLL_APPROVAL_REQUIRED':
+      return 'Your face is already enrolled. Request face re-enrollment approval from your administrator before enrolling again.'
     case 'FACE_CHALLENGE_EXPIRED':
     case 'FACE_CHALLENGE_USED':
       return 'The capture challenge expired. Press the capture button again.'
@@ -40,6 +46,53 @@ function describeError(error) {
   }
 }
 
+function describeFailureSummary(failureReason, serverMessage) {
+  switch (failureReason) {
+    case 'LIVENESS_FAILED':
+    case 'FACE_LIVENESS_FAILED':
+      return {
+        title: 'Spoof / Static Photo Detected',
+        badge: 'ANTI-SPOOFING REJECTED',
+        detail:
+          serverMessage ||
+          'Static photo, printed image, or screen replay detected. Please hold a live face directly in front of the camera.',
+      }
+    case 'FACE_MISMATCH':
+      return {
+        title: 'Face Does Not Match Profile',
+        badge: 'IDENTITY MISMATCH',
+        detail:
+          serverMessage ||
+          'Live face does not match your enrolled CampusKey profile.',
+      }
+    case 'LOW_QUALITY':
+    case 'FACE_QUALITY_LOW':
+      return {
+        title: 'Blurry or Low-Quality Image',
+        badge: 'IMAGE QUALITY LOW',
+        detail:
+          serverMessage ||
+          'The face image is too blurry, dark, or far away. Move closer and hold steady in clear lighting.',
+      }
+    case 'FACE_NOT_DETECTED':
+      return {
+        title: 'No Face Detected',
+        badge: 'NO FACE FOUND',
+        detail:
+          serverMessage ||
+          'No face was found in the frame. Center your face inside the oval and retry.',
+      }
+    default:
+      return {
+        title: 'Verification Failed',
+        badge: 'VERIFICATION REJECTED',
+        detail:
+          serverMessage ||
+          (failureReason ? failureReason.replaceAll('_', ' ').toLowerCase() : 'Please try again in clear lighting.'),
+      }
+  }
+}
+
 export default function FacePage() {
   const { markFaceVerified } = useAuth()
   const [status, setStatus] = useState(null)
@@ -52,6 +105,9 @@ export default function FacePage() {
   const [cameraState, setCameraState] = useState('off')
   const [cameraError, setCameraError] = useState('')
   const [result, setResult] = useState(null)
+  const [reenrollReason, setReenrollReason] = useState('')
+  const [reenrollBusy, setReenrollBusy] = useState(false)
+  const [reenrollNotice, setReenrollNotice] = useState('')
 
   const videoRef = useRef(null)
   const canvasRef = useRef(null)
@@ -191,53 +247,34 @@ export default function FacePage() {
     }
   }
 
-  async function handleFileUpload(event) {
-    const file = event.target.files?.[0]
-    if (!file) return
-
+  async function submitReenrollRequest(event) {
+    event.preventDefault()
+    if (reenrollBusy) return
     setError('')
-    setResult(null)
-
-    if (mode === 'register' && !consent) {
-      setError('Tick the consent box before enrolling your face.')
-      event.target.value = ''
-      return
-    }
-
-    setBusy(true)
+    setReenrollNotice('')
+    setReenrollBusy(true)
     try {
-      const reader = new FileReader()
-      const base64Promise = new Promise((resolve, reject) => {
-        reader.onload = () => resolve(reader.result)
-        reader.onerror = reject
-      })
-      reader.readAsDataURL(file)
-      const imageBase64 = await base64Promise
-
-      const challenge = await api.faceChallenge()
-
-      if (mode === 'register') {
-        const registered = await api.registerFace(imageBase64, true, challenge.nonce)
-        setResult({ kind: 'register', ...registered })
-      } else {
-        const verified = await api.verifyFace(imageBase64, challenge.nonce)
-        if (verified?.success) {
-          markFaceVerified()
-        }
-        setResult({ kind: 'verify', ...verified })
-      }
-
+      await api.requestFaceReenroll(reenrollReason.trim())
+      setReenrollReason('')
+      setReenrollNotice(
+        'Face re-enrollment request submitted. Once your administrator approves it, you will be able to re-enroll your face.',
+      )
       await load()
     } catch (err) {
       setError(describeError(err))
     } finally {
-      setBusy(false)
-      event.target.value = ''
+      setReenrollBusy(false)
     }
   }
 
   const registered = status?.isRegistered
+  const canReenroll = status?.canReenroll === true
+  const reenrollReq = status?.reenrollmentRequest
   const locked = status?.isVerificationLocked
+  const failureInfo =
+    result && result.success === false
+      ? describeFailureSummary(result.failureReason, result.failureMessage)
+      : null
 
   return (
     <div className="page">
@@ -316,7 +353,7 @@ export default function FacePage() {
                       : 'Confirm it is really you before opening your digital identity.'}
                   </p>
                 </div>
-                {registered && (
+                {registered && canReenroll && (
                   <button
                     type="button"
                     className="btn btn-ghost btn-small"
@@ -326,7 +363,7 @@ export default function FacePage() {
                       setError('')
                     }}
                   >
-                    {mode === 'register' ? 'Switch to verify' : 'Re-enrol face'}
+                    {mode === 'register' ? 'Switch to verify' : 'Re-enrol face (Approved)'}
                   </button>
                 )}
               </div>
@@ -391,29 +428,14 @@ export default function FacePage() {
                     </button>
                   </>
                 ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={startCamera}
-                      disabled={cameraState === 'starting' || !status?.engineReady}
-                    >
-                      {cameraState === 'starting' ? 'Starting…' : 'Start camera'}
-                    </button>
-                    <label
-                      className={`btn btn-secondary ${busy || !status?.engineReady || (mode === 'register' && !consent) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', margin: 0 }}
-                    >
-                      📁 Upload photo
-                      <input
-                        type="file"
-                        accept="image/*"
-                        style={{ display: 'none' }}
-                        onChange={handleFileUpload}
-                        disabled={busy || !status?.engineReady || (mode === 'register' && !consent)}
-                      />
-                    </label>
-                  </>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={startCamera}
+                    disabled={cameraState === 'starting' || !status?.engineReady}
+                  >
+                    {cameraState === 'starting' ? 'Starting…' : 'Start live camera'}
+                  </button>
                 )}
               </div>
 
@@ -434,14 +456,28 @@ export default function FacePage() {
             <aside className="face-side">
               {result && (
                 <article className={`card face-result ${result.success === false ? 'is-failure' : ''}`}>
-                  <p className="eyebrow">{result.kind === 'register' ? 'Enrolment result' : 'Verification result'}</p>
+                  <p className="eyebrow">
+                    {result.kind === 'register'
+                      ? 'Enrolment result'
+                      : result.success
+                        ? 'Verification result'
+                        : failureInfo?.badge ?? 'Verification rejected'}
+                  </p>
                   <h2>
                     {result.kind === 'register'
                       ? 'Face enrolled'
                       : result.success
                         ? 'Identity verified'
-                        : 'Verification failed'}
+                        : failureInfo?.title ?? 'Verification failed'}
                   </h2>
+                  {failureInfo && (
+                    <p
+                      className="form-error"
+                      style={{ margin: '0.5rem 0 0.75rem', fontSize: '0.88rem' }}
+                    >
+                      {failureInfo.detail}
+                    </p>
+                  )}
                   <dl className="detail-list compact-details">
                     <div>
                       <dt>Liveness</dt>
@@ -464,7 +500,7 @@ export default function FacePage() {
                     {result.failureReason && (
                       <div>
                         <dt>Reason</dt>
-                        <dd>{result.failureReason.replaceAll('_', ' ').toLowerCase()}</dd>
+                        <dd>{failureInfo?.title ?? result.failureReason.replaceAll('_', ' ').toLowerCase()}</dd>
                       </div>
                     )}
                   </dl>
@@ -473,6 +509,73 @@ export default function FacePage() {
                       ? 'Your protected embedding is active on web and mobile.'
                       : `Checked ${formatDateTime(result.verifiedAtUtc)}`}
                   </p>
+                </article>
+              )}
+
+              {registered && (
+                <article className="card">
+                  <div className="card-heading">
+                    <h2>Face re-enrollment</h2>
+                    {reenrollReq?.status && (
+                      <span className={`badge badge-${reenrollReq.status.toLowerCase()}`}>
+                        {reenrollReq.status}
+                      </span>
+                    )}
+                  </div>
+                  {reenrollNotice && <p className="notice">{reenrollNotice}</p>}
+                  {canReenroll ? (
+                    <>
+                      <p className="muted small">
+                        Your administrator approved one-time face re-enrollment. Use the live
+                        camera to update your face profile.
+                      </p>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-small"
+                        onClick={() => {
+                          setMode('register')
+                          setResult(null)
+                          setError('')
+                        }}
+                      >
+                        Re-enrol face now
+                      </button>
+                    </>
+                  ) : reenrollReq?.status === 'Pending' ? (
+                    <p className="muted small">
+                      Your re-enrollment request submitted on {formatDateTime(reenrollReq.requestedAtUtc)} is
+                      waiting for administrator approval. Once approved, you can re-enroll via live camera.
+                    </p>
+                  ) : (
+                    <form onSubmit={submitReenrollRequest}>
+                      {reenrollReq?.status === 'Rejected' && (
+                        <p className="form-error" style={{ marginBottom: '0.65rem' }}>
+                          Previous request rejected: {reenrollReq.rejectionReason || 'Contact your administrator.'}
+                        </p>
+                      )}
+                      <p className="muted small" style={{ marginBottom: '0.65rem' }}>
+                        Face enrollment is locked after first registration. Need to re-enroll?
+                        Request approval from your administrator.
+                      </p>
+                      <label className="field" style={{ marginBottom: '0.65rem' }}>
+                        <span>Reason (optional)</span>
+                        <input
+                          type="text"
+                          value={reenrollReason}
+                          onChange={(e) => setReenrollReason(e.target.value)}
+                          placeholder="e.g. Appearance changed / glasses / poor initial capture"
+                          maxLength={300}
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        className="btn btn-secondary btn-small"
+                        disabled={reenrollBusy}
+                      >
+                        {reenrollBusy ? 'Submitting…' : 'Request Admin Approval to Re-Enroll'}
+                      </button>
+                    </form>
+                  )}
                 </article>
               )}
 
@@ -487,7 +590,11 @@ export default function FacePage() {
                       <li key={attempt.id}>
                         <span className={attempt.success ? 'face-dot ok' : 'face-dot fail'} />
                         <div>
-                          <strong>{attempt.success ? 'Verified' : attempt.failureReason?.replaceAll('_', ' ').toLowerCase() ?? 'Failed'}</strong>
+                          <strong>
+                            {attempt.success
+                              ? 'Verified'
+                              : describeFailureSummary(attempt.failureReason).title}
+                          </strong>
                           <span className="muted small">
                             {attempt.purpose} · {formatDateTime(attempt.attemptedAtUtc)}
                             {attempt.livenessScore !== null && attempt.livenessScore !== undefined

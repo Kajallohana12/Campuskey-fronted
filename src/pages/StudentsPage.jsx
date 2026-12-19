@@ -264,7 +264,7 @@ export default function StudentsPage() {
             department.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
           <button
             type="button"
             className={showForm ? 'btn btn-ghost' : 'btn btn-primary'}
@@ -272,6 +272,9 @@ export default function StudentsPage() {
           >
             {showForm ? '✕ Close Form' : '+ Add Student'}
           </button>
+          <Link className="btn btn-ghost" to="/bulk-import">
+            Bulk Import (CSV / Excel)
+          </Link>
           <button type="button" className="btn btn-ghost" onClick={load} disabled={loading}>
             Refresh
           </button>
@@ -282,13 +285,18 @@ export default function StudentsPage() {
 
       {showForm && (
         <section className="card form-card">
-        <header>
-          <h2>Create student account</h2>
-          <p className="muted">
-            Registration numbers are used as the username and cannot be changed later. If an email
-            address is supplied, the temporary password is emailed to the student; otherwise share
-            the credentials shown after creation.
-          </p>
+        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
+          <div>
+            <h2>Create student account</h2>
+            <p className="muted">
+              Registration numbers are used as the username and cannot be changed later. If an email
+              address is supplied, the temporary password is emailed to the student; otherwise share
+              the credentials shown after creation.
+            </p>
+          </div>
+          <Link className="btn btn-primary btn-small" to="/bulk-import">
+            Import CSV / Excel File
+          </Link>
         </header>
 
         <form onSubmit={handleSubmit} className="form-grid">

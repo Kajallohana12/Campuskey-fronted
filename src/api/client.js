@@ -182,6 +182,12 @@ export const api = {
       body: payload,
     }),
 
+  bulkCreateStudents: (payload) =>
+    apiRequest('/api/v1/students/bulk', {
+      method: 'POST',
+      body: payload,
+    }),
+
   resetStudentCredentials: (id) =>
     apiRequest(`/api/v1/students/${id}/reset-credentials`, {
       method: 'POST',
@@ -221,6 +227,26 @@ export const api = {
     apiRequest('/api/v1/face/verify', {
       method: 'POST',
       body: { imageBase64, purpose, challengeNonce },
+    }),
+
+  requestFaceReenroll: (reason) =>
+    apiRequest('/api/v1/face/reenroll-requests', {
+      method: 'POST',
+      body: { reason: reason || null },
+    }),
+
+  listFaceReenrollRequests: (status) =>
+    apiRequest(`/api/v1/face/reenroll-requests${status ? `?status=${encodeURIComponent(status)}` : ''}`),
+
+  approveFaceReenroll: (studentUserId) =>
+    apiRequest(`/api/v1/face/reenroll-requests/${studentUserId}/approve`, {
+      method: 'POST',
+    }),
+
+  rejectFaceReenroll: (studentUserId, reason) =>
+    apiRequest(`/api/v1/face/reenroll-requests/${studentUserId}/reject`, {
+      method: 'POST',
+      body: { reason },
     }),
 
   listCardRequests: (status) =>
