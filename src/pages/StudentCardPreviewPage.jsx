@@ -55,26 +55,73 @@ export default function StudentCardPreviewPage() {
   const { id } = useParams()
   const [preview, setPreview] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [refreshingQr, setRefreshingQr] = useState(false)
+  const [seconds, setSeconds] = useState(0)
   const [error, setError] = useState('')
   const [issuing, setIssuing] = useState(false)
   const [issueNotice, setIssueNotice] = useState('')
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      setPreview(await api.getStudentCardPreview(id))
-    } catch (err) {
-      setError(err.message)
-      setPreview(null)
-    } finally {
-      setLoading(false)
+  const syncCountdown = useCallback((nextPreview) => {
+    if (nextPreview?.qrExpiresAtUtc) {
+      setSeconds(
+        Math.max(0, Math.round((new Date(nextPreview.qrExpiresAtUtc).getTime() - Date.now()) / 1000)),
+      )
+    } else {
+      setSeconds(0)
     }
-  }, [id])
+  }, [])
+
+  const load = useCallback(
+    async ({ silent = false } = {}) => {
+      if (silent) {
+        setRefreshingQr(true)
+      } else {
+        setLoading(true)
+        setError('')
+      }
+      try {
+        const next = await api.getStudentCardPreview(id)
+        setPreview(next)
+        syncCountdown(next)
+        if (silent) setError('')
+      } catch (err) {
+        setError(err.message)
+        if (!silent) setPreview(null)
+      } finally {
+        if (silent) {
+          setRefreshingQr(false)
+        } else {
+          setLoading(false)
+        }
+      }
+    },
+    [id, syncCountdown],
+  )
 
   useEffect(() => {
     load()
   }, [load])
+
+  const cardBadge = cardStatusBadge(preview?.cardStatus)
+  const isActive = preview?.cardStatus === 'Active'
+  const hasLiveQr = Boolean(isActive && preview?.qrImageDataUrl)
+
+  useEffect(() => {
+    if (!isActive) return undefined
+
+    const rotate = setInterval(() => {
+      load({ silent: true })
+    }, 50000)
+
+    const tick = setInterval(() => {
+      setSeconds((value) => (value > 0 ? value - 1 : 0))
+    }, 1000)
+
+    return () => {
+      clearInterval(rotate)
+      clearInterval(tick)
+    }
+  }, [isActive, load])
 
   async function handleIssueCard() {
     if (issuing) return
@@ -84,10 +131,11 @@ export default function StudentCardPreviewPage() {
     try {
       const updated = await api.issueStudentCard(id)
       setPreview(updated)
+      syncCountdown(updated)
       setIssueNotice(
         updated.hasFaceRegistered
-          ? `Digital card ${updated.cardNumber} issued and active.`
-          : `Digital card ${updated.cardNumber} issued. Face enrollment is still pending on the student's mobile app.`,
+          ? `Digital card ${updated.cardNumber} issued and active with live rotating QR.`
+          : `Digital card ${updated.cardNumber} issued with live rotating QR. Face enrollment is still pending on the student's mobile app.`,
       )
     } catch (err) {
       setError(err.message)
@@ -96,8 +144,6 @@ export default function StudentCardPreviewPage() {
     }
   }
 
-  const cardBadge = cardStatusBadge(preview?.cardStatus)
-  const isActive = preview?.cardStatus === 'Active'
   const batchRange = formatBatchRange(preview?.batch)
   const academicText =
     preview?.program &&
@@ -113,14 +159,24 @@ export default function StudentCardPreviewPage() {
           <p className="eyebrow">ADMIN CARD PREVIEW</p>
           <h1>{preview ? `${preview.fullName} — Digital ID` : 'Student Card Preview'}</h1>
           <p className="muted">
-            Inspect display details and issue an Active digital card directly. Live rotating QR
-            passes are generated exclusively inside the student&apos;s own verified session.
+            Inspect the student&apos;s digital ID card, issue an Active card directly, and view the
+            live 60-second rotating verification QR code.
           </p>
         </div>
         <div className="header-actions" style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
           <Link className="btn btn-ghost" to="/students">
             ← Back to Directory
           </Link>
+          {preview && isActive && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => load({ silent: true })}
+              disabled={refreshingQr}
+            >
+              {refreshingQr ? 'Refreshing QR…' : 'Refresh QR'}
+            </button>
+          )}
           {preview && !isActive && (
             <button
               type="button"
@@ -134,7 +190,7 @@ export default function StudentCardPreviewPage() {
         </div>
       </header>
 
-      {/* Prominent non-identification watermark banner */}
+      {/* Admin preview & security status banner */}
       <div
         role="status"
         style={{
@@ -145,16 +201,20 @@ export default function StudentCardPreviewPage() {
           flexWrap: 'wrap',
           padding: '0.85rem 1.15rem',
           borderRadius: '12px',
-          background: '#FFF6E0',
-          border: '1px solid #FDE68A',
-          color: '#8A5A00',
+          background: '#EDF3FE',
+          border: '1px solid #BFDBFE',
+          color: '#0A2A66',
           fontWeight: 700,
           fontSize: '0.9rem',
         }}
       >
-        <span>Admin preview - not valid for identification</span>
-        <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
-          Display-only view · No live QR code or biometric data shown
+        <span>Admin Card Preview · Authorized Issuance View</span>
+        <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#1749B8' }}>
+          {hasLiveQr
+            ? 'Live 60s rotating HMAC-SHA256 QR active · Face biometrics remain private'
+            : isActive
+              ? 'Active card · Biometric data remains private'
+              : 'Issue card to activate and generate live rotating QR'}
         </span>
       </div>
 
@@ -219,38 +279,57 @@ export default function StudentCardPreviewPage() {
                 <p className="card-department">{academicText}</p>
               </div>
 
-              {/* Deliberately no QR code in admin preview */}
-              <div
-                style={{
-                  width: '168px',
-                  minHeight: '140px',
-                  borderRadius: '14px',
-                  border: '1px dashed rgba(219, 234, 254, 0.38)',
-                  background: 'rgba(7, 30, 74, 0.45)',
-                  padding: '0.9rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  textAlign: 'center',
-                  gap: '0.35rem',
-                }}
-              >
-                <span
+              {/* Live rotating verification QR for Active cards */}
+              {hasLiveQr ? (
+                <div className="card-qr-block">
+                  <img
+                    className="card-qr"
+                    src={preview.qrImageDataUrl}
+                    alt={`Live rotating CampusKey QR for ${preview.fullName}`}
+                  />
+                  <span className="card-qr-caption">
+                    {refreshingQr
+                      ? 'Refreshing QR…'
+                      : seconds > 0
+                        ? `Refreshes in ${seconds}s`
+                        : 'Signed & time-limited'}
+                  </span>
+                </div>
+              ) : (
+                <div
                   style={{
-                    fontSize: '0.7rem',
-                    fontWeight: 800,
-                    letterSpacing: '0.09em',
-                    textTransform: 'uppercase',
-                    color: '#93C5FD',
+                    width: '168px',
+                    minHeight: '140px',
+                    borderRadius: '14px',
+                    border: '1px dashed rgba(219, 234, 254, 0.38)',
+                    background: 'rgba(7, 30, 74, 0.45)',
+                    padding: '0.9rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    textAlign: 'center',
+                    gap: '0.35rem',
                   }}
                 >
-                  QR Hidden
-                </span>
-                <span style={{ fontSize: '0.72rem', color: 'rgba(219, 234, 254, 0.8)', lineHeight: 1.4 }}>
-                  Admin preview — not valid for identification.
-                </span>
-              </div>
+                  <span
+                    style={{
+                      fontSize: '0.7rem',
+                      fontWeight: 800,
+                      letterSpacing: '0.09em',
+                      textTransform: 'uppercase',
+                      color: '#93C5FD',
+                    }}
+                  >
+                    {isActive ? 'QR Pending' : 'No Active QR'}
+                  </span>
+                  <span style={{ fontSize: '0.72rem', color: 'rgba(219, 234, 254, 0.85)', lineHeight: 1.4 }}>
+                    {isActive
+                      ? 'Click Refresh QR once backend update is live.'
+                      : 'Click "Issue card" to generate live rotating QR.'}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="digital-card-foot">
@@ -266,7 +345,9 @@ export default function StudentCardPreviewPage() {
                 <span>Valid until</span>
                 <strong>{formatDate(preview.expiresAtUtc)}</strong>
               </div>
-              <div className="card-foot-note">Admin preview · No live QR</div>
+              <div className="card-foot-note">
+                {hasLiveQr ? '60s rotating signed QR · CampusKey ID' : 'Admin preview · Issue card for QR'}
+              </div>
             </div>
           </section>
 
