@@ -332,19 +332,25 @@ export default function MyCardPage() {
   const faceLocked = Boolean(faceStatus?.isVerificationLocked)
 
   return (
-    <div className="page">
-      <header className="page-header">
+    <div className="page ck-mycard-page">
+      <header className="page-header ck-mycard-header">
         <div>
-          <p className="eyebrow">Student identity</p>
-          <h1>My digital card</h1>
+          <p className="eyebrow">Student Identity</p>
+          <h1>My Digital ID Card</h1>
           <p className="muted">
-            Your CampusKey ID and rotating 60-second QR are protected by live face biometric
-            verification on both web and mobile.
+            Your official CampusKey ID and rotating 60-second QR are protected by live biometric verification.
           </p>
         </div>
         <div className="header-actions">
-          <span className={statusClass(status)}>{status === 'NotRequested' ? 'Not requested' : status}</span>
-          <button type="button" className="btn btn-ghost" onClick={load}>
+          <span className={statusClass(status)}>
+            {status === 'NotRequested' ? 'Not requested' : status}
+          </span>
+          <button type="button" className="btn btn-ghost ck-icon-btn" onClick={load}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10" />
+              <polyline points="1 20 1 14 7 14" />
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+            </svg>
             Refresh
           </button>
         </div>
@@ -354,118 +360,228 @@ export default function MyCardPage() {
 
       {activeCard ? (
         !isBiometricUnlocked ? (
-          <section className="card card-biometric-gate" aria-label="Face biometric unlock required">
-            <div className="card-biometric-gate-head">
-              <div>
-                <span className="card-lock-chip">Biometric Verification Required</span>
-                <h2>Verify your face to unlock your Digital ID</h2>
-                <p className="muted small">
-                  To protect your official student card and live rotating QR code, confirm your
-                  identity using live camera verification. Once verified, your card stays unlocked
-                  for 10 minutes.
-                </p>
-              </div>
-              <div className="card-biometric-student-pill">
-                <span className="card-biometric-avatar">
-                  {initials(data.studentName ?? user.fullName ?? user.username)}
-                </span>
-                <div>
-                  <strong>{data.studentName ?? user.fullName ?? user.username}</strong>
-                  <small>{data.regNo ?? user.username}</small>
+          <section className="card ck-vault-card" aria-label="Face biometric unlock required">
+            <div className="ck-vault-grid">
+              {/* Left Column: Identity Context & Security Assurance */}
+              <div className="ck-vault-info">
+                <div className="ck-vault-badge-row">
+                  <span className="ck-vault-lock-pill">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="11" width="18" height="11" rx="2" />
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                    Biometric Verification Required
+                  </span>
                 </div>
-              </div>
-            </div>
 
-            {verifyError && <p className="form-error">{verifyError}</p>}
-
-            {!faceRegistered ? (
-              <div className="card-biometric-empty">
-                <p className="muted">
-                  Your face biometric profile is not enrolled yet. Complete a quick one-time face
-                  enrolment to unlock your digital student ID card.
+                <h2 className="ck-vault-title">Verify your face to unlock your Digital ID</h2>
+                <p className="ck-vault-desc">
+                  Confirm your identity with a quick live camera check to access your official
+                  student credential and 60-second rotating verification QR code.
                 </p>
-                <div className="face-actions">
-                  <Link className="btn btn-primary" to="/face">
-                    Enrol Face Now
+
+                {/* Student Credential Strip */}
+                <div className="ck-vault-student">
+                  <span className="ck-vault-avatar">
+                    {initials(data.studentName ?? user.fullName ?? user.username)}
+                  </span>
+                  <div className="ck-vault-student-meta">
+                    <strong>{data.studentName ?? user.fullName ?? user.username}</strong>
+                    <span className="mono">
+                      ID {data.regNo ?? user.username}
+                      {data.departmentName ? ` · ${data.departmentName}` : ''}
+                    </span>
+                  </div>
+                  <span className="ck-vault-card-state">
+                    <i aria-hidden="true" />
+                    ID Locked
+                  </span>
+                </div>
+
+                {/* Security Highlights */}
+                <ul className="ck-vault-checklist">
+                  <li>
+                    <span className="ck-vault-check-icon ck-vault-check-blue" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 2L3 6v6c0 5.5 3.8 10.2 9 11.5 5.2-1.3 9-6 9-11.5V6l-9-4z" />
+                        <path d="M9 12l2 2 4-4" />
+                      </svg>
+                    </span>
+                    <div>
+                      <strong>Passive Anti-Spoofing Active</strong>
+                      <span>Live camera only — static photos, prints, and phone screens are rejected.</span>
+                    </div>
+                  </li>
+                  <li>
+                    <span className="ck-vault-check-icon ck-vault-check-teal" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="12" r="9" />
+                        <polyline points="12 7 12 12 15 14" />
+                      </svg>
+                    </span>
+                    <div>
+                      <strong>10-Minute Verified Session</strong>
+                      <span>Unlocks your official card and rotating HMAC-SHA256 QR immediately.</span>
+                    </div>
+                  </li>
+                  <li>
+                    <span className="ck-vault-check-icon ck-vault-check-navy" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                      </svg>
+                    </span>
+                    <div>
+                      <strong>Privacy-First Processing</strong>
+                      <span>Captured frame is discarded in memory after encrypted 512-D matching.</span>
+                    </div>
+                  </li>
+                </ul>
+
+                <div className="ck-vault-footer-link">
+                  <Link className="ck-inline-link" to="/face">
+                    Manage face biometric profile →
                   </Link>
                 </div>
               </div>
-            ) : (
-              <div className="card-biometric-scanner">
-                <div className={`face-viewport card-biometric-viewport ${cameraState === 'live' ? 'is-live' : ''}`}>
-                  <video ref={videoRef} className="face-video" playsInline muted />
-                  {cameraState !== 'live' && (
-                    <div className="face-placeholder">
-                      <span className="face-placeholder-mark">◎</span>
-                      <strong>
-                        {cameraState === 'starting'
-                          ? 'Starting webcam…'
-                          : cameraState === 'error'
-                            ? 'Camera unavailable'
-                            : 'Camera is ready'}
-                      </strong>
-                      <span>
-                        {cameraError ||
-                          'Click Start Camera below and centre your face inside the oval to unlock your ID.'}
-                      </span>
-                    </div>
-                  )}
-                  {cameraState === 'live' && (
-                    <div className="face-oval" aria-hidden="true" />
-                  )}
-                </div>
-                <canvas ref={canvasRef} className="face-canvas" aria-hidden="true" />
 
-                <div className="face-actions card-biometric-actions">
-                  {cameraState === 'live' ? (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={handleCaptureAndUnlock}
-                        disabled={verifyBusy || faceLocked}
-                      >
-                        {verifyBusy ? 'Verifying face…' : 'Capture & Unlock ID'}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        onClick={stopCamera}
-                        disabled={verifyBusy}
-                      >
-                        Stop camera
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={startCamera}
-                        disabled={cameraState === 'starting' || !faceEngineReady || faceLocked}
-                      >
-                        {cameraState === 'starting' ? 'Starting camera…' : 'Start Camera & Unlock'}
-                      </button>
-                      <Link className="btn btn-ghost" to="/face">
-                        Manage face profile
-                      </Link>
-                    </>
-                  )}
-                </div>
-
-                {!faceEngineReady && (
-                  <p className="form-error">
-                    Face verification engine is temporarily unavailable on the server.
-                  </p>
+              {/* Right Column: Live Biometric Scanner Console */}
+              <div className="ck-vault-scanner-col">
+                {verifyError && (
+                  <div className="form-error ck-vault-error" role="alert">
+                    {verifyError}
+                  </div>
                 )}
 
-                {faceLocked && (
-                  <p className="form-error">
-                    Verification is temporarily locked after repeated failures. Try again in 10 minutes.
-                  </p>
+                {!faceRegistered ? (
+                  <div className="ck-vault-not-enrolled">
+                    <div className="ck-vault-not-enrolled-icon" aria-hidden="true">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="10" r="3.5" />
+                        <path d="M6 20c1.2-2.7 3.4-4 6-4s4.8 1.3 6 4" />
+                        <path d="M4 4h3M4 4v3M20 4h-3M20 4v3" />
+                      </svg>
+                    </div>
+                    <h3>Face enrolment required first</h3>
+                    <p className="muted small">
+                      Complete a quick one-time live camera enrolment to enable biometric unlock for
+                      your Digital ID Card.
+                    </p>
+                    <Link className="btn btn-primary" to="/face">
+                      Enrol Face Now
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="ck-vault-console">
+                    <div className={`face-viewport ck-vault-viewport ${cameraState === 'live' ? 'is-live' : ''}`}>
+                      <span className={`ck-cam-status-chip ${cameraState === 'live' ? 'is-live' : ''}`}>
+                        <i aria-hidden="true" />
+                        {cameraState === 'live'
+                          ? verifyBusy
+                            ? 'Verifying liveness…'
+                            : 'Live camera active'
+                          : cameraState === 'starting'
+                            ? 'Starting camera…'
+                            : cameraState === 'error'
+                              ? 'Camera unavailable'
+                              : 'Scanner ready'}
+                      </span>
+
+                      <span className="ck-reticle ck-reticle-tl" aria-hidden="true" />
+                      <span className="ck-reticle ck-reticle-tr" aria-hidden="true" />
+                      <span className="ck-reticle ck-reticle-bl" aria-hidden="true" />
+                      <span className="ck-reticle ck-reticle-br" aria-hidden="true" />
+
+                      <video ref={videoRef} className="face-video" playsInline muted />
+
+                      {cameraState !== 'live' && (
+                        <div className="ck-vault-placeholder">
+                          <div className="ck-vault-cam-ring" aria-hidden="true">
+                            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M4 7V5a2 2 0 0 1 2-2h2" />
+                              <path d="M16 3h2a2 2 0 0 1 2 2v2" />
+                              <path d="M20 17v2a2 2 0 0 1-2 2h-2" />
+                              <path d="M8 21H6a2 2 0 0 1-2-2v-2" />
+                              <circle cx="12" cy="10" r="3" />
+                              <path d="M8.5 16.5c.9-1.7 2.1-2.5 3.5-2.5s2.6.8 3.5 2.5" />
+                            </svg>
+                          </div>
+                          <strong>
+                            {cameraState === 'starting'
+                              ? 'Connecting to camera…'
+                              : cameraState === 'error'
+                                ? 'Camera unavailable'
+                                : 'Ready for live face check'}
+                          </strong>
+                          <span>
+                            {cameraError ||
+                              'Position your face in clear lighting, then start the camera below.'}
+                          </span>
+                        </div>
+                      )}
+
+                      {cameraState === 'live' && (
+                        <div className="face-oval" aria-hidden="true" />
+                      )}
+                    </div>
+
+                    <canvas ref={canvasRef} className="face-canvas" aria-hidden="true" />
+
+                    <div className="ck-vault-cta-bar">
+                      {cameraState === 'live' ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-primary ck-vault-btn-main"
+                            onClick={handleCaptureAndUnlock}
+                            disabled={verifyBusy || faceLocked}
+                          >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <rect x="3" y="11" width="18" height="11" rx="2" />
+                              <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+                            </svg>
+                            {verifyBusy ? 'Verifying face…' : 'Capture & Unlock ID'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost"
+                            onClick={stopCamera}
+                            disabled={verifyBusy}
+                          >
+                            Stop
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-primary ck-vault-btn-main"
+                          onClick={startCamera}
+                          disabled={cameraState === 'starting' || !faceEngineReady || faceLocked}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                            <circle cx="12" cy="13" r="4" />
+                          </svg>
+                          {cameraState === 'starting' ? 'Starting camera…' : 'Start Camera & Unlock'}
+                        </button>
+                      )}
+                    </div>
+
+                    {!faceEngineReady && (
+                      <p className="form-error">
+                        Face verification engine is temporarily unavailable on the server.
+                      </p>
+                    )}
+
+                    {faceLocked && (
+                      <p className="form-error">
+                        Verification is temporarily locked after repeated failures. Try again in 10 minutes.
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
+            </div>
           </section>
         ) : (
           <>
@@ -480,9 +596,13 @@ export default function MyCardPage() {
                 </div>
                 <button
                   type="button"
-                  className="btn btn-ghost btn-small"
+                  className="btn btn-ghost btn-small ck-icon-btn"
                   onClick={lockFaceSession}
                 >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
                   Lock card
                 </button>
               </div>
@@ -542,42 +662,62 @@ export default function MyCardPage() {
               </div>
             </section>
 
-            <section className="card qr-help">
-              <div>
-                <h2>How the rotating QR works</h2>
-                <p className="muted">
-                  Each code is signed for this card only and expires after 60 seconds. Security guards
-                  and campus staff verify it against CampusKey before trusting the identity.
-                </p>
-              </div>
-              <div className="qr-help-actions">
-                {qrError && <p className="form-error">{qrError}</p>}
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={() => setRefreshKey((value) => value + 1)}
-                >
-                  Refresh QR now
-                </button>
-              </div>
-            </section>
-
-            {FEATURES.faceVerification && (
-              <section className="card qr-help">
-                <div>
-                  <h2>Face identity</h2>
-                  <p className="muted">
-                    Enrol a live face capture and use it to confirm that the person opening this card
-                    is really you. Photos and screens are rejected by the liveness model.
-                  </p>
+            <div className="ck-card-info-grid">
+              <section className="card ck-card-info-tile">
+                <div className="ck-card-info-top">
+                  <span className="ck-vault-check-icon ck-vault-check-blue" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="3" width="7" height="7" rx="1" />
+                      <rect x="14" y="3" width="7" height="7" rx="1" />
+                      <rect x="3" y="14" width="7" height="7" rx="1" />
+                      <path d="M14 14h3v3h-3zM18 18h3v3h-3z" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3>60-Second Rotating QR</h3>
+                    <p className="muted small">
+                      Signed with per-card HMAC-SHA256 to invalidate screenshots. Campus staff and
+                      security guards verify it in real time.
+                    </p>
+                  </div>
                 </div>
-                <div className="qr-help-actions">
-                  <Link className="btn btn-primary" to="/face">
-                    Manage face profile
-                  </Link>
+                {qrError && <p className="form-error">{qrError}</p>}
+                <div className="ck-card-info-foot">
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-small"
+                    onClick={() => setRefreshKey((value) => value + 1)}
+                  >
+                    Refresh QR now
+                  </button>
                 </div>
               </section>
-            )}
+
+              {FEATURES.faceVerification && (
+                <section className="card ck-card-info-tile">
+                  <div className="ck-card-info-top">
+                    <span className="ck-vault-check-icon ck-vault-check-teal" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 2L3 6v6c0 5.5 3.8 10.2 9 11.5 5.2-1.3 9-6 9-11.5V6l-9-4z" />
+                        <path d="M9 12l2 2 4-4" />
+                      </svg>
+                    </span>
+                    <div>
+                      <h3>Face Biometric Shield</h3>
+                      <p className="muted small">
+                        Enrolled 512-D facial identity protects this digital ID. Photos and screen
+                        replays are blocked automatically.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="ck-card-info-foot">
+                    <Link className="btn btn-primary btn-small" to="/face">
+                      Manage face profile
+                    </Link>
+                  </div>
+                </section>
+              )}
+            </div>
           </>
         )
       ) : (

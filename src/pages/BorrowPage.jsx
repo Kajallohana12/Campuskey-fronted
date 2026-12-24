@@ -5,10 +5,11 @@ import Modal from '../components/Modal'
 import QrScanner from '../components/QrScanner'
 
 const tabs = [
-  { id: 'open', label: 'Open requests' },
-  { id: 'mine', label: 'My requests' },
-  { id: 'offers', label: 'My offers' },
-  { id: 'handovers', label: 'Handovers' },
+  { id: 'open', label: 'Peer Requests' },
+  { id: 'catalog', label: '20 Essentials' },
+  { id: 'mine', label: 'My Requests & History' },
+  { id: 'offers', label: 'My Offers' },
+  { id: 'handovers', label: 'Handovers & Loans' },
 ]
 
 const emptyPost = { title: '', description: '', category: '' }
@@ -251,24 +252,103 @@ export default function BorrowPage() {
   const [manualToken, setManualToken] = useState('')
   const [handoverError, setHandoverError] = useState('')
   const [presetCategory, setPresetCategory] = useState('All')
+  const [presetQuery, setPresetQuery] = useState('')
+  const [showAllPresets, setShowAllPresets] = useState(false)
+  const [peerScope, setPeerScope] = useState('others')
+  const [historyFilter, setHistoryFilter] = useState('All')
+  const [handoverFilter, setHandoverFilter] = useState('all')
+  const [composerOpen, setComposerOpen] = useState(false)
+  const [selectedPreset, setSelectedPreset] = useState(null)
+  const [departments, setDepartments] = useState([])
+  const [requestDepartment, setRequestDepartment] = useState('')
+  const [requestTime, setRequestTime] = useState('2 Hours')
+  const [customRequestTime, setCustomRequestTime] = useState('')
   const initialLoad = useRef(false)
 
+  const otherOpenPosts = useMemo(
+    () => openPosts.filter((p) => p.ownerUserId !== user.id),
+    [openPosts, user.id],
+  )
+
+  const visiblePeerPosts = peerScope === 'others' ? otherOpenPosts : openPosts
+
+  const filteredMyPosts = useMemo(() => {
+    if (historyFilter === 'All') return myPosts
+    return myPosts.filter((p) => String(p.status).toLowerCase() === historyFilter.toLowerCase())
+  }, [myPosts, historyFilter])
+
+  const borrowedHandovers = useMemo(
+    () => handovers.filter((h) => h.borrowerUserId === user.id),
+    [handovers, user.id],
+  )
+
+  const lentHandovers = useMemo(
+    () => handovers.filter((h) => h.lenderUserId === user.id),
+    [handovers, user.id],
+  )
+
+  const visibleHandovers =
+    handoverFilter === 'borrowed'
+      ? borrowedHandovers
+      : handoverFilter === 'lent'
+        ? lentHandovers
+        : handovers
+
   const currentPresets = useMemo(() => {
-    if (presetCategory === 'All') return CAMPUS_PRESETS
-    if (presetCategory === 'Lab & Books') {
-      return CAMPUS_PRESETS.filter((p) => p.category === 'Lab Kit' || p.category === 'Books')
-    }
-    return CAMPUS_PRESETS.filter((p) => p.category === presetCategory)
-  }, [presetCategory])
+    const q = presetQuery.trim().toLowerCase()
+    return CAMPUS_PRESETS.filter((p) => {
+      const catOk =
+        presetCategory === 'All'
+          ? true
+          : presetCategory === 'Lab & Books'
+            ? p.category === 'Lab Kit' || p.category === 'Books'
+            : p.category === presetCategory
+      if (!catOk) return false
+      if (!q) return true
+      return (
+        p.title.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.badge.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q)
+      )
+    })
+  }, [presetCategory, presetQuery])
+
+  const visiblePresets =
+    showAllPresets || presetCategory !== 'All' || presetQuery.trim()
+      ? currentPresets
+      : currentPresets.slice(0, 8)
 
   function selectPreset(preset) {
+    setSelectedPreset(preset)
     setForm({
       title: preset.title,
       category: preset.category,
       description: preset.description,
     })
-    setTab('mine')
-    setNotice(`Selected "${preset.title}". Review details below and click "Post request" to submit!`)
+    setRequestTime('2 Hours')
+    setCustomRequestTime('')
+    setError('')
+    setNotice('')
+    setComposerOpen(true)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function openCustomComposer() {
+    setSelectedPreset(null)
+    setForm(emptyPost)
+    setRequestTime('2 Hours')
+    setCustomRequestTime('')
+    setError('')
+    setNotice('')
+    setComposerOpen(true)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function closeComposer() {
+    setComposerOpen(false)
+    setSelectedPreset(null)
+    setError('')
   }
 
   const load = useCallback(async () => {
@@ -299,7 +379,21 @@ export default function BorrowPage() {
     if (initialLoad.current) return
     initialLoad.current = true
     load()
-  }, [load])
+
+    api
+      .departments()
+      .then((list) => {
+        if (!Array.isArray(list)) return
+        setDepartments(list)
+        const own = list.find((d) => d.id === user?.departmentId)
+        if (own?.name) {
+          setRequestDepartment((prev) => prev || own.name)
+        } else if (list[0]?.name) {
+          setRequestDepartment((prev) => prev || list[0].name)
+        }
+      })
+      .catch(() => {})
+  }, [load, user?.departmentId])
 
   const acceptedOfferCount = useMemo(
     () => myOffers.filter((offer) => offer.offerStatus === 'Accepted' && !offer.hasHandover).length,
@@ -315,14 +409,32 @@ export default function BorrowPage() {
     setCreating(true)
     setError('')
     try {
+      const submittedTitle = form.title.trim()
+      const chosenTime =
+        requestTime === 'Custom' ? customRequestTime.trim() : requestTime.trim()
+      const metaParts = []
+      if (requestDepartment.trim()) metaParts.push(`Department: ${requestDepartment.trim()}`)
+      if (chosenTime) metaParts.push(`Duration / Time: ${chosenTime}`)
+      const baseDetails = form.description.trim()
+      const combinedDescription =
+        metaParts.length > 0
+          ? baseDetails
+            ? `${metaParts.join(' · ')} — ${baseDetails}`
+            : metaParts.join(' · ')
+          : baseDetails || null
+
       await api.createBorrowPost({
-        title: form.title,
-        description: form.description || null,
+        title: submittedTitle,
+        description: combinedDescription,
         category: form.category || null,
       })
       setForm(emptyPost)
-      setNotice('Your borrow request is live. Other students can now offer the item.')
+      setSelectedPreset(null)
+      setComposerOpen(false)
+      setTab('mine')
+      setNotice(`Your borrow request for "${submittedTitle}" is now live! Other students can now send offers.`)
       await load()
+      window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -468,76 +580,333 @@ export default function BorrowPage() {
     }
   }
 
+  if (composerOpen) {
+    return (
+      <div className="page ck-borrow-composer-page">
+        {/* Compact Single-Row Executive Header */}
+        <div className="ck-composer-headbar">
+          <div className="ck-composer-head-left">
+            <button
+              type="button"
+              className="btn btn-ghost btn-small ck-icon-btn"
+              onClick={closeComposer}
+              disabled={creating}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <line x1="19" y1="12" x2="5" y2="12" />
+                <polyline points="12 19 5 12 12 5" />
+              </svg>
+              Back
+            </button>
+            <div>
+              <span className="ck-dash-eyebrow">NEW BORROW REQUEST</span>
+              <h1 className="ck-composer-h1">
+                {selectedPreset ? 'Confirm Item Request' : 'Post a Custom Borrow Request'}
+              </h1>
+            </div>
+          </div>
+          <span className="ck-student-pill ck-student-pill-blue">
+            <i aria-hidden="true" /> Peer Exchange
+          </span>
+        </div>
+
+        {error && <p className="form-error">{error}</p>}
+
+        <section className="ck-composer-grid">
+          {/* Left Compact Item Spotlight + Numbered Steps */}
+          <aside className="card ck-composer-preview">
+            {selectedPreset ? (
+              <>
+                <div className="ck-composer-img-wrap">
+                  <img src={selectedPreset.sampleImage} alt={selectedPreset.title} />
+                  <span className="essential-tag">{selectedPreset.badge}</span>
+                </div>
+                <div className="ck-composer-preview-body">
+                  <span className="ck-composer-cat-pill">
+                    {selectedPreset.icon} {selectedPreset.category}
+                  </span>
+                  <h3>{selectedPreset.title}</h3>
+                </div>
+              </>
+            ) : (
+              <div className="ck-composer-custom-hero">
+                <div className="ck-composer-custom-icon" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                    <path d="M9 7h6M9 11h4" />
+                  </svg>
+                </div>
+                <h3>Custom Campus Item</h3>
+                <p className="muted small">
+                  Specify the item, department, and needed time so verified classmates can lend it quickly.
+                </p>
+              </div>
+            )}
+
+            <div className="ck-composer-steps">
+              <span className="ck-dash-eyebrow">HOW THIS EXCHANGE WORKS</span>
+              <ol className="ck-composer-step-list">
+                <li>
+                  <span className="ck-step-num">1</span>
+                  <div>
+                    <strong>Post goes live</strong>
+                    <span>Visible to verified students under Open Requests.</span>
+                  </div>
+                </li>
+                <li>
+                  <span className="ck-step-num">2</span>
+                  <div>
+                    <strong>Inspect peer offers</strong>
+                    <span>Lenders attach a real item photo &amp; return deadline.</span>
+                  </div>
+                </li>
+                <li>
+                  <span className="ck-step-num">3</span>
+                  <div>
+                    <strong>QR-verified handover</strong>
+                    <span>Show your rotating Digital ID QR at pickup.</span>
+                  </div>
+                </li>
+              </ol>
+            </div>
+          </aside>
+
+          {/* Right Form Card */}
+          <section className="card ck-composer-form-card">
+            <div className="ck-composer-form-head">
+              <h2>Request Details</h2>
+              <p className="muted small">
+                Choose your department and needed duration so nearby students can respond quickly.
+              </p>
+            </div>
+
+            <form className="ck-composer-form" onSubmit={createPost}>
+              <div className="ck-composer-row-2">
+                <label className="field">
+                  <span>What do you need?</span>
+                  <input
+                    value={form.title}
+                    onChange={updateForm('title')}
+                    minLength={3}
+                    maxLength={160}
+                    placeholder="e.g. Laptop Charger (Type-C / 65W)"
+                    required
+                  />
+                </label>
+
+                <label className="field">
+                  <span>Category</span>
+                  <input
+                    value={form.category}
+                    onChange={updateForm('category')}
+                    maxLength={64}
+                    placeholder="Electronics, Stationery…"
+                  />
+                </label>
+              </div>
+
+              <div className="ck-composer-row-equal">
+                <label className="field">
+                  <span>Department / Campus Location</span>
+                  <select
+                    value={requestDepartment}
+                    onChange={(event) => setRequestDepartment(event.target.value)}
+                    required
+                  >
+                    <option value="">Select department or location…</option>
+                    {departments.map((dept) => (
+                      <option key={dept.id} value={dept.name}>
+                        {dept.name} ({dept.code})
+                      </option>
+                    ))}
+                    <option value="Central Library">Central Library</option>
+                    <option value="Exam Hall / Auditorium">Exam Hall / Auditorium</option>
+                    <option value="Main Campus Lounge">Main Campus Lounge</option>
+                  </select>
+                </label>
+
+                <label className="field">
+                  <span>Needed Time / Duration</span>
+                  <select
+                    value={requestTime}
+                    onChange={(event) => setRequestTime(event.target.value)}
+                    required
+                  >
+                    <option value="1 Hour">1 Hour</option>
+                    <option value="2 Hours">2 Hours</option>
+                    <option value="4 Hours">4 Hours</option>
+                    <option value="Same Day (by 5:00 PM)">Same Day (by 5:00 PM)</option>
+                    <option value="Until Tomorrow (12:00 PM)">Until Tomorrow (12:00 PM)</option>
+                    <option value="Custom">Custom time…</option>
+                  </select>
+                </label>
+              </div>
+
+              {requestTime === 'Custom' && (
+                <label className="field">
+                  <span>Specify custom time / return window</span>
+                  <input
+                    value={customRequestTime}
+                    onChange={(event) => setCustomRequestTime(event.target.value)}
+                    placeholder="e.g. Today 2:00 PM – 4:30 PM"
+                    required
+                  />
+                </label>
+              )}
+
+              <label className="field">
+                <span>Additional notes (room, floor, or condition)</span>
+                <textarea
+                  rows={3}
+                  value={form.description}
+                  onChange={updateForm('description')}
+                  maxLength={2000}
+                  placeholder="Example: Room 304, 2nd floor — needed for quiz."
+                />
+              </label>
+
+              <div className="ck-composer-actions">
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={closeComposer}
+                  disabled={creating}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary ck-composer-submit" disabled={creating}>
+                  {creating ? 'Posting request…' : 'Post Request Live →'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </section>
+      </div>
+    )
+  }
+
   return (
-    <div className="page">
-      <header className="page-header">
-        <div>
-          <p className="eyebrow">Campus exchange</p>
-          <h1>Borrow &amp; lend</h1>
-          <p className="muted">
-            Request an item, offer something you own, and record the handover only after scanning
-            the borrower&apos;s rotating CampusKey QR. Returns and condition photos arrive in FYP-II.
+    <div className="page ck-borrow-page">
+      {/* Compact Executive Hero Banner (No Duplicate Stat Pills) */}
+      <header className="ck-borrow-hero">
+        <div className="ck-borrow-hero-copy">
+          <span className="ck-borrow-hero-eyebrow">CAMPUS RESOURCE EXCHANGE</span>
+          <h1>Borrow &amp; Lend</h1>
+          <p>
+            Request campus essentials in one tap, inspect condition photos from peer lenders, and
+            verify every handover with your rotating CampusKey QR.
           </p>
         </div>
-        <button type="button" className="btn btn-ghost" onClick={load} disabled={loading}>
-          Refresh
-        </button>
+
+        <div className="ck-borrow-hero-actions">
+          <button type="button" className="btn ck-hero-btn-primary" onClick={openCustomComposer}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            New Request
+          </button>
+          <button type="button" className="btn ck-hero-btn-ghost" onClick={load} disabled={loading}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10" />
+              <polyline points="1 20 1 14 7 14" />
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+            </svg>
+            Refresh
+          </button>
+        </div>
       </header>
 
-      <div className="tabs" role="tablist">
-        {tabs.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            className={tab === item.id ? 'tab active' : 'tab'}
-            onClick={() => {
-              setTab(item.id)
-              setNotice('')
-            }}
-          >
-            {item.label}
-            {item.id === 'offers' && acceptedOfferCount > 0 && (
-              <span className="tab-count">{acceptedOfferCount}</span>
-            )}
-          </button>
-        ))}
+      {/* Segmented Executive Tab Bar */}
+      <div className="ck-borrow-tabs" role="tablist">
+        {tabs.map((item) => {
+          const count =
+            item.id === 'open'
+              ? otherOpenPosts.length
+              : item.id === 'catalog'
+                ? CAMPUS_PRESETS.length
+                : item.id === 'mine'
+                  ? myPosts.length
+                  : item.id === 'offers'
+                    ? acceptedOfferCount > 0
+                      ? acceptedOfferCount
+                      : myOffers.length
+                    : handovers.length
+          const isAlert = item.id === 'offers' && acceptedOfferCount > 0
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              className={tab === item.id ? 'ck-borrow-tab active' : 'ck-borrow-tab'}
+              onClick={() => {
+                setTab(item.id)
+                setNotice('')
+              }}
+            >
+              <span>{item.label}</span>
+              <span className={`ck-borrow-tab-badge ${isAlert ? 'is-alert' : ''}`}>{count}</span>
+            </button>
+          )
+        })}
       </div>
 
       {error && <p className="form-error">{error}</p>}
       {notice && <p className="notice">{notice}</p>}
 
-      {/* 20 Verified Campus & Library Essentials Catalog */}
-      {(tab === 'open' || tab === 'mine') && (
+      {loading ? (
+        <p className="muted">Loading borrowing activity…</p>
+      ) : tab === 'catalog' ? (
+        /* Dedicated 20 Verified Campus & Library Essentials Catalog Tab */
         <section className="card essentials-catalog-card">
           <div className="essentials-catalog-header">
             <div>
-              <span className="eyebrow" style={{ color: '#1D5FE0', letterSpacing: '0.08em' }}>VERIFIED CAMPUS INVENTORY</span>
-              <h2 style={{ margin: '0.2rem 0 0.1rem 0', fontSize: '1.2rem', color: '#0A2A66' }}>20 Items Available to Borrow</h2>
+              <span className="eyebrow" style={{ color: '#1D5FE0', letterSpacing: '0.08em' }}>
+                VERIFIED CAMPUS INVENTORY
+              </span>
+              <h2 style={{ margin: '0.2rem 0 0.15rem 0', fontSize: '1.18rem', color: '#0A2A66' }}>
+                Quick-Request Campus Essentials
+              </h2>
               <p className="muted small" style={{ margin: 0 }}>
-                Frequently needed university items. Click &quot;Request Item ›&quot; on any card below to auto-fill a request with 1 tap.
+                Select any item below to open the dedicated request screen with department &amp; time options.
               </p>
             </div>
-            <span className="badge badge-verified">20 Essentials</span>
+
+            <div className="ck-essentials-search-wrap">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="search"
+                value={presetQuery}
+                onChange={(e) => setPresetQuery(e.target.value)}
+                placeholder="Search essentials…"
+                aria-label="Search campus essentials"
+              />
+            </div>
           </div>
 
-          {/* Category Filter Pills */}
           <div className="essentials-pills-row">
             {PRESET_CATEGORIES.map((cat) => {
               const count =
                 cat === 'All'
                   ? CAMPUS_PRESETS.length
                   : cat === 'Lab & Books'
-                  ? CAMPUS_PRESETS.filter((p) => p.category === 'Lab Kit' || p.category === 'Books').length
-                  : CAMPUS_PRESETS.filter((p) => p.category === cat).length
+                    ? CAMPUS_PRESETS.filter((p) => p.category === 'Lab Kit' || p.category === 'Books').length
+                    : CAMPUS_PRESETS.filter((p) => p.category === cat).length
               const active = presetCategory === cat
               return (
                 <button
                   key={cat}
                   type="button"
                   className={active ? 'essential-pill active' : 'essential-pill'}
-                  onClick={() => setPresetCategory(cat)}
+                  onClick={() => {
+                    setPresetCategory(cat)
+                    setShowAllPresets(false)
+                  }}
                 >
                   {cat} ({count})
                 </button>
@@ -545,58 +914,128 @@ export default function BorrowPage() {
             })}
           </div>
 
-          {/* Horizontal Grid Cards of Essentials */}
-          <div className="essentials-scroll-container">
-            {currentPresets.map((preset) => (
-              <article key={preset.key} className="essential-product-card">
-                <div className="essential-img-wrapper">
-                  <img src={preset.sampleImage} alt={preset.title} loading="lazy" />
-                  <span className="essential-tag">{preset.badge}</span>
-                </div>
-                <div className="essential-body">
-                  <div className="essential-cat">{preset.icon} {preset.category}</div>
-                  <strong className="essential-title">{preset.title}</strong>
-                  <p className="essential-desc">{preset.description}</p>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-small btn-block"
-                    onClick={() => selectPreset(preset)}
-                  >
-                    Request Item ›
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Live Peer Requests Feed Header */}
-      {tab === 'open' && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '1.6rem 0 0.8rem 0' }}>
-          <div>
-            <span className="eyebrow" style={{ color: '#0A2A66', letterSpacing: '0.08em' }}>PEER BORROW REQUESTS</span>
-            <h2 style={{ margin: '0.15rem 0 0 0', fontSize: '1.15rem', color: '#0A2A66' }}>
-              Student Requests Seeking a Lender ({openPosts.length})
-            </h2>
-          </div>
-          {openPosts.length > 0 && <span className="live-feed-pill">● Active Feed</span>}
-        </div>
-      )}
-
-      {loading ? (
-        <p className="muted">Loading borrowing activity…</p>
-      ) : tab === 'open' ? (
-        <section className="borrow-list">
-          {openPosts.length === 0 ? (
-            <div className="card empty-state">
-              <h2>No peer requests waiting right now</h2>
-              <p className="muted">
-                All requests have been fulfilled! Tap &quot;Request Item ›&quot; on any of the 20 Campus Essentials above to ask the campus for an item.
+          {visiblePresets.length === 0 ? (
+            <div className="ck-essentials-empty">
+              <p className="muted small">
+                No essentials match &quot;{presetQuery}&quot;. You can post a custom item request instead.
               </p>
+              <button type="button" className="btn btn-primary btn-small" onClick={openCustomComposer}>
+                Post Custom Request
+              </button>
             </div>
           ) : (
-            openPosts.map((post) => (
+            <>
+              <div className="essentials-scroll-container">
+                {visiblePresets.map((preset) => (
+                  <article key={preset.key} className="essential-product-card">
+                    <div className="essential-img-wrapper">
+                      <img src={preset.sampleImage} alt={preset.title} loading="lazy" />
+                      <span className="essential-tag">{preset.badge}</span>
+                    </div>
+                    <div className="essential-body">
+                      <div className="essential-cat">
+                        {preset.icon} {preset.category}
+                      </div>
+                      <strong className="essential-title">{preset.title}</strong>
+                      <p className="essential-desc">{preset.description}</p>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-small btn-block ck-essential-cta"
+                        onClick={() => selectPreset(preset)}
+                      >
+                        Request Item
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <polyline points="9 18 15 12 9 6" />
+                        </svg>
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              {presetCategory === 'All' && !presetQuery.trim() && currentPresets.length > 8 && (
+                <div className="ck-essentials-more">
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-small"
+                    onClick={() => setShowAllPresets((prev) => !prev)}
+                  >
+                    {showAllPresets
+                      ? 'Show fewer essentials ↑'
+                      : `View all ${currentPresets.length} campus essentials ↓`}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      ) : tab === 'open' ? (
+        /* Peer Requests Tab — Immediately Visible at Top! */
+        <section className="borrow-list">
+          <div className="ck-section-toolbar">
+            <div>
+              <span className="ck-dash-eyebrow">PEER BORROW FEED</span>
+              <h2 className="ck-section-h2">
+                {peerScope === 'others'
+                  ? `Classmates Seeking an Item (${otherOpenPosts.length})`
+                  : `All Open Campus Requests (${openPosts.length})`}
+              </h2>
+            </div>
+
+            <div className="ck-filter-pills">
+              <button
+                type="button"
+                className={peerScope === 'others' ? 'essential-pill active' : 'essential-pill'}
+                onClick={() => setPeerScope('others')}
+              >
+                Others&apos; Requests ({otherOpenPosts.length})
+              </button>
+              <button
+                type="button"
+                className={peerScope === 'all' ? 'essential-pill active' : 'essential-pill'}
+                onClick={() => setPeerScope('all')}
+              >
+                All Open ({openPosts.length})
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-small"
+                onClick={() => setTab('catalog')}
+              >
+                Browse 20 Essentials →
+              </button>
+            </div>
+          </div>
+
+          {visiblePeerPosts.length === 0 ? (
+            <div className="card empty-state">
+              <h2>
+                {peerScope === 'others'
+                  ? 'No other students have open requests right now'
+                  : 'No open requests right now'}
+              </h2>
+              <p className="muted">
+                {peerScope === 'others'
+                  ? 'When another student (e.g. Ali or Sara) posts a borrow request, it will appear right here so you can click "Offer to lend".'
+                  : 'Browse the 20 Campus Essentials or click "+ New Request" to ask the campus for an item.'}
+              </p>
+              <div style={{ marginTop: '0.9rem', display: 'flex', gap: '0.65rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                {peerScope === 'others' && openPosts.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => setPeerScope('all')}
+                  >
+                    Show All Open ({openPosts.length})
+                  </button>
+                )}
+                <button type="button" className="btn btn-primary" onClick={() => setTab('catalog')}>
+                  Browse 20 Essentials
+                </button>
+              </div>
+            </div>
+          ) : (
+            visiblePeerPosts.map((post) => (
               <article className="card borrow-item" key={post.id}>
                 <div className="borrow-item-head">
                   <div>
@@ -645,68 +1084,73 @@ export default function BorrowPage() {
           )}
         </section>
       ) : tab === 'mine' ? (
-        <div className="borrow-split">
-          <section className="card form-card">
-            <header>
-              <h2>New borrow request</h2>
-              <p className="muted">
-                Describe what you need. Other students can offer the item; you choose one offer and
-                meet the lender for a QR-verified handover.
-              </p>
-              <div style={{ marginTop: '0.75rem', padding: '0.65rem 0.85rem', background: '#EDF3FE', borderLeft: '3px solid #1D5FE0', borderRadius: '4px', fontSize: '0.84rem', color: '#0A2A66', lineHeight: 1.5 }}>
-                💡 <strong>Have an item to lend?</strong> Switch to the <strong>Open requests</strong> tab to see what fellow students need, then click <strong>&quot;Offer to lend&quot;</strong> to upload your item&apos;s condition picture and set your return deadline.
-              </div>
-            </header>
-            <form className="form-grid" onSubmit={createPost}>
-              <label className="field span-2">
-                <span>What do you need?</span>
-                <input
-                  value={form.title}
-                  onChange={updateForm('title')}
-                  minLength={3}
-                  maxLength={160}
-                  placeholder="e.g. Scientific calculator for one week"
-                  required
-                />
-              </label>
-              <label className="field">
-                <span>Category</span>
-                <input
-                  value={form.category}
-                  onChange={updateForm('category')}
-                  maxLength={64}
-                  placeholder="Electronics, books, lab kit…"
-                />
-              </label>
-              <label className="field span-2">
-                <span>Details</span>
-                <textarea
-                  rows={3}
-                  value={form.description}
-                  onChange={updateForm('description')}
-                  maxLength={2000}
-                  placeholder="Condition expectations, duration, campus pickup point…"
-                />
-              </label>
-              <div className="span-2 form-actions">
-                <button type="submit" className="btn btn-primary" disabled={creating}>
-                  {creating ? 'Posting…' : 'Post request'}
-                </button>
-              </div>
-            </form>
-          </section>
+        <section className="borrow-list">
+          <div className="ck-section-toolbar">
+            <div>
+              <span className="ck-dash-eyebrow">REQUEST HISTORY</span>
+              <h2 className="ck-section-h2">Your Borrow Requests ({myPosts.length})</h2>
+            </div>
 
-          <section className="borrow-list">
-            {myPosts.length === 0 ? (
-              <div className="card empty-state">
-                <h2>You have no borrow requests</h2>
-                <p className="muted">Use the form above to ask the campus for an item.</p>
+            <div className="ck-filter-pills">
+              {['All', 'Open', 'Claimed', 'Completed'].map((st) => {
+                const cnt =
+                  st === 'All'
+                    ? myPosts.length
+                    : myPosts.filter((p) => String(p.status).toLowerCase() === st.toLowerCase()).length
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    className={historyFilter === st ? 'essential-pill active' : 'essential-pill'}
+                    onClick={() => setHistoryFilter(st)}
+                  >
+                    {st} ({cnt})
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {filteredMyPosts.length === 0 ? (
+            <div className="card empty-state">
+              <h2>
+                {historyFilter === 'All'
+                  ? 'You have no borrow requests yet'
+                  : `No ${historyFilter.toLowerCase()} requests`}
+              </h2>
+              <p className="muted">
+                {historyFilter === 'All'
+                  ? 'Pick any item from the 20 Essentials tab or click "+ New Request" to ask the campus.'
+                  : 'Switch filter to "All" to view your complete request history.'}
+              </p>
+              <div style={{ marginTop: '0.85rem', display: 'flex', gap: '0.65rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                {historyFilter !== 'All' ? (
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => setHistoryFilter('All')}
+                  >
+                    Show All History ({myPosts.length})
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" className="btn btn-primary" onClick={openCustomComposer}>
+                      Create Borrow Request
+                    </button>
+                    <button type="button" className="btn btn-ghost" onClick={() => setTab('catalog')}>
+                      Browse 20 Essentials
+                    </button>
+                  </>
+                )}
               </div>
-            ) : (
-              myPosts.map((post) => {
+            </div>
+          ) : (
+            filteredMyPosts.map((post) => {
                 const pendingOffers = (post.offers ?? []).filter(
                   (offer) => offer.status === 'Pending',
                 )
+                const stepLevel =
+                  post.status === 'Completed' ? 3 : post.status === 'Claimed' ? 2 : 1
                 return (
                   <article className="card borrow-item" key={post.id}>
                     <div className="borrow-item-head">
@@ -714,8 +1158,24 @@ export default function BorrowPage() {
                         <span className={statusClass(post.status)}>{post.status}</span>
                         <h3>{post.title}</h3>
                       </div>
-                      <span className="muted small">{formatDate(post.createdAtUtc)}</span>
+                      <span className="muted small">Posted {formatDate(post.createdAtUtc)}</span>
                     </div>
+
+                    {/* Visual 3-Step Request Lifecycle Bar */}
+                    <div className="ck-request-tracker" aria-label="Request progress">
+                      <span className="ck-tracker-step is-done">
+                        <i /> 1. Requested
+                      </span>
+                      <span className={`ck-tracker-line ${stepLevel >= 2 ? 'is-done' : ''}`} />
+                      <span className={`ck-tracker-step ${stepLevel >= 2 ? 'is-done' : ''}`}>
+                        <i /> 2. Offer Accepted
+                      </span>
+                      <span className={`ck-tracker-line ${stepLevel >= 3 ? 'is-done' : ''}`} />
+                      <span className={`ck-tracker-step ${stepLevel >= 3 ? 'is-done' : ''}`}>
+                        <i /> 3. QR Handover
+                      </span>
+                    </div>
+
                     {post.description && <p className="borrow-description">{post.description}</p>}
                     {post.category && <span className="badge">{post.category}</span>}
 
@@ -834,7 +1294,6 @@ export default function BorrowPage() {
               })
             )}
           </section>
-        </div>
       ) : tab === 'offers' ? (
         <section className="borrow-list">
           {myOffers.length === 0 ? (
@@ -939,53 +1398,117 @@ export default function BorrowPage() {
         </section>
       ) : (
         <section className="borrow-list">
-          {handovers.length === 0 ? (
+          {/* Handover History Summary & Filter Bar */}
+          <div className="ck-section-toolbar">
+            <div>
+              <span className="ck-dash-eyebrow">VERIFIED HANDOVER LOG</span>
+              <h2 className="ck-section-h2">Handover &amp; Active Loan History ({handovers.length})</h2>
+            </div>
+
+            <div className="ck-filter-pills">
+              <button
+                type="button"
+                className={handoverFilter === 'all' ? 'essential-pill active' : 'essential-pill'}
+                onClick={() => setHandoverFilter('all')}
+              >
+                All ({handovers.length})
+              </button>
+              <button
+                type="button"
+                className={handoverFilter === 'borrowed' ? 'essential-pill active' : 'essential-pill'}
+                onClick={() => setHandoverFilter('borrowed')}
+              >
+                Borrowed by Me ({borrowedHandovers.length})
+              </button>
+              <button
+                type="button"
+                className={handoverFilter === 'lent' ? 'essential-pill active' : 'essential-pill'}
+                onClick={() => setHandoverFilter('lent')}
+              >
+                Lent by Me ({lentHandovers.length})
+              </button>
+            </div>
+          </div>
+
+          {visibleHandovers.length === 0 ? (
             <div className="card empty-state">
-              <h2>No handovers yet</h2>
+              <h2>No handovers recorded yet</h2>
               <p className="muted">
-                A handover appears after a lender scans the borrower&apos;s QR and records the return
-                time.
+                When you accept an offer and the lender scans your 60-second rotating CampusKey QR,
+                the full handover audit record (who gave, who received, timestamp &amp; return
+                deadline) will appear here.
               </p>
             </div>
           ) : (
-            handovers.map((loan) => (
-              <article className="card borrow-item" key={loan.id}>
-                <div className="borrow-item-head">
-                  <div>
-                    <span className={statusClass(loan.status)}>{loan.status}</span>
-                    <h3>{loan.postTitle}</h3>
+            visibleHandovers.map((loan) => {
+              const isBorrower = loan.borrowerUserId === user.id
+              return (
+                <article className="card borrow-item ck-handover-card" key={loan.id}>
+                  <div className="borrow-item-head">
+                    <div className="ck-handover-title-block">
+                      <div className="ck-handover-badges">
+                        <span className={statusClass(loan.status)}>{loan.status}</span>
+                        <span
+                          className={`ck-student-pill ${isBorrower ? 'ck-student-pill-blue' : 'ck-student-pill-green'}`}
+                        >
+                          {isBorrower ? 'YOU BORROWED' : 'YOU LENT'}
+                        </span>
+                        <span className="ck-qr-verified-stamp">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M12 2L3 6v6c0 5.5 3.8 10.2 9 11.5 5.2-1.3 9-6 9-11.5V6l-9-4z" />
+                            <path d="M9 12l2 2 4-4" />
+                          </svg>
+                          Verified via 60s CampusKey QR
+                        </span>
+                      </div>
+                      <h3>{loan.postTitle}</h3>
+                    </div>
                   </div>
-                  <span className="muted small">Handed over {formatDate(loan.handedOverAtUtc)}</span>
-                </div>
-                <div className="borrow-meta">
-                  <span>
-                    Lender: <strong>{loan.lenderName}</strong>
-                  </span>
-                  <span>
-                    Borrower: <strong>{loan.borrowerName}</strong>
-                    <span className="muted small"> · {loan.borrowerRegNo ?? 'student'}</span>
-                  </span>
-                  <span className="muted small">{loan.borrowerDepartment ?? '—'}</span>
-                </div>
-                <div className="handover-dates">
-                  <div>
-                    <span>Due back</span>
-                    <strong>{formatDate(loan.dueAtUtc)}</strong>
+
+                  {/* Two-Party Audit Strip */}
+                  <div className="ck-handover-audit-grid">
+                    <div className="ck-handover-audit-cell">
+                      <span className="ck-audit-label">Lender (Owner)</span>
+                      <strong>{loan.lenderName}</strong>
+                      <small>{loan.lenderUserId === user.id ? 'Your account' : 'Verified student'}</small>
+                    </div>
+
+                    <div className="ck-handover-audit-cell">
+                      <span className="ck-audit-label">Borrower (Recipient)</span>
+                      <strong>{loan.borrowerName}</strong>
+                      <small>
+                        ID {loan.borrowerRegNo ?? '—'}
+                        {loan.borrowerDepartment ? ` · ${loan.borrowerDepartment}` : ''}
+                      </small>
+                    </div>
+
+                    <div className="ck-handover-audit-cell">
+                      <span className="ck-audit-label">Handed Over On</span>
+                      <strong>{formatDate(loan.handedOverAtUtc)}</strong>
+                      <small>QR scan confirmed</small>
+                    </div>
+
+                    <div className="ck-handover-audit-cell ck-handover-due-cell">
+                      <span className="ck-audit-label">Mandatory Return By</span>
+                      <strong>{formatDate(loan.dueAtUtc)}</strong>
+                      <small>
+                        {loan.returnedAtUtc
+                          ? `Returned ${formatDate(loan.returnedAtUtc)}`
+                          : loan.status === 'Overdue'
+                            ? 'Overdue — return immediately'
+                            : 'Active campus loan'}
+                      </small>
+                    </div>
                   </div>
-                  {loan.returnedAtUtc && (
-                    <div>
-                      <span>Returned</span>
-                      <strong>{formatDate(loan.returnedAtUtc)}</strong>
+
+                  {loan.handoverNotes && (
+                    <div className="ck-handover-notes">
+                      <strong>Handover notes:</strong> {loan.handoverNotes}
                     </div>
                   )}
-                </div>
-                {loan.handoverNotes && <p className="borrow-description">{loan.handoverNotes}</p>}
-                <p className="borrow-hint muted">
-                  QR verification: {loan.status === 'Active' ? 'completed at handover' : 'recorded'}.
-                  Returns are completed in FYP-II.
-                </p>
-              </article>
-            ))
+                </article>
+              )
+            })
           )}
         </section>
       )}

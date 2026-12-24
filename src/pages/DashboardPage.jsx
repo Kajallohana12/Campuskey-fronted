@@ -2,8 +2,35 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
-import { visibleActivity, visibleDashboardStats } from '../features'
+import { FEATURES, visibleActivity, visibleDashboardStats } from '../features'
 import { getStatusColor } from '../statusColors'
+
+function cardStatusSummary(cardData) {
+  if (!cardData) return 'Checking…'
+  if (cardData.card?.status === 'Active') return 'Active'
+  switch (cardData.status) {
+    case 'Pending':
+      return 'Pending'
+    case 'Rejected':
+      return 'Action needed'
+    case 'Expired':
+      return 'Expired'
+    case 'Revoked':
+      return 'Revoked'
+    default:
+      return 'Not issued'
+  }
+}
+
+function getInitials(name) {
+  if (!name) return 'U'
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('')
+}
 
 const REFRESH_MS = 15000
 const KARACHI_TZ = 'Asia/Karachi'
@@ -252,59 +279,73 @@ function getActivityMeta(action = '') {
 }
 
 /** Inline CSS/SVG Digital ID Card preview for the Hero banner */
-function HeroIdCardIllustration() {
-  return (
-    <div className="ck-hero-id-wrap" aria-hidden="true">
-      <div className="ck-hero-id-card">
-        <div className="ck-hero-id-ribbon" />
-        <div className="ck-hero-id-head">
-          <div className="ck-hero-id-brand">
-            <span className="ck-hero-id-crest">U</span>
-            <div>
-              <span className="ck-hero-id-title">CampusKey</span>
-              <span className="ck-hero-id-sub">VERIFIED ID</span>
-            </div>
+function HeroIdCardIllustration({ name = null, isVerified = true, to = null } = {}) {
+  const cardInner = (
+    <div className="ck-hero-id-card">
+      <div className="ck-hero-id-ribbon" />
+      <div className="ck-hero-id-head">
+        <div className="ck-hero-id-brand">
+          <span className="ck-hero-id-crest">U</span>
+          <div>
+            <span className="ck-hero-id-title">CampusKey</span>
+            <span className="ck-hero-id-sub">VERIFIED ID</span>
           </div>
-          <span className="ck-hero-id-live">
-            <i /> LIVE
-          </span>
         </div>
+        <span className="ck-hero-id-live">
+          <i /> {isVerified ? 'LIVE' : 'ID'}
+        </span>
+      </div>
 
-        <div className="ck-hero-id-body">
-          <div className="ck-hero-id-photo">
+      <div className="ck-hero-id-body">
+        <div className="ck-hero-id-photo">
+          {name ? (
+            <span className="ck-hero-id-initials">{getInitials(name)}</span>
+          ) : (
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="8.5" r="3.5" />
               <path d="M5.5 19.5c1.3-3 3.7-4.5 6.5-4.5s5.2 1.5 6.5 4.5" />
             </svg>
-          </div>
-          <div className="ck-hero-id-lines">
-            <span className="ck-hero-line ck-hero-line-lg" />
-            <span className="ck-hero-line ck-hero-line-md" />
-            <span className="ck-hero-line ck-hero-line-sm" />
-          </div>
-          <svg className="ck-hero-id-qr" width="40" height="40" viewBox="0 0 36 36" fill="none">
-            <rect width="36" height="36" rx="5" fill="#FFFFFF" />
-            <rect x="4" y="4" width="10" height="10" rx="1.5" stroke="#0A2A66" strokeWidth="2.2" />
-            <rect x="7.5" y="7.5" width="3" height="3" fill="#0A2A66" />
-            <rect x="22" y="4" width="10" height="10" rx="1.5" stroke="#0A2A66" strokeWidth="2.2" />
-            <rect x="25.5" y="7.5" width="3" height="3" fill="#0A2A66" />
-            <rect x="4" y="22" width="10" height="10" rx="1.5" stroke="#0A2A66" strokeWidth="2.2" />
-            <rect x="7.5" y="25.5" width="3" height="3" fill="#0A2A66" />
-            <rect x="17" y="17" width="3.5" height="3.5" fill="#1D5FE0" />
-            <rect x="22" y="17" width="3.5" height="3.5" fill="#0A2A66" />
-            <rect x="28" y="17" width="3.5" height="3.5" fill="#0A2A66" />
-            <rect x="17" y="22" width="3.5" height="3.5" fill="#0A2A66" />
-            <rect x="23" y="23" width="4" height="4" fill="#1D5FE0" />
-            <rect x="28.5" y="28.5" width="3" height="3" fill="#0A2A66" />
-            <rect x="17" y="28" width="4" height="3.5" fill="#0A2A66" />
-          </svg>
+          )}
         </div>
-
-        <div className="ck-hero-id-foot">
-          <span className="ck-hero-id-chip">Face Verified</span>
-          <span className="ck-hero-id-rot">60s QR</span>
+        <div className="ck-hero-id-lines">
+          <span className="ck-hero-line ck-hero-line-lg" />
+          <span className="ck-hero-line ck-hero-line-md" />
+          <span className="ck-hero-line ck-hero-line-sm" />
         </div>
+        <svg className="ck-hero-id-qr" width="40" height="40" viewBox="0 0 36 36" fill="none">
+          <rect width="36" height="36" rx="5" fill="#FFFFFF" />
+          <rect x="4" y="4" width="10" height="10" rx="1.5" stroke="#0A2A66" strokeWidth="2.2" />
+          <rect x="7.5" y="7.5" width="3" height="3" fill="#0A2A66" />
+          <rect x="22" y="4" width="10" height="10" rx="1.5" stroke="#0A2A66" strokeWidth="2.2" />
+          <rect x="25.5" y="7.5" width="3" height="3" fill="#0A2A66" />
+          <rect x="4" y="22" width="10" height="10" rx="1.5" stroke="#0A2A66" strokeWidth="2.2" />
+          <rect x="7.5" y="25.5" width="3" height="3" fill="#0A2A66" />
+          <rect x="17" y="17" width="3.5" height="3.5" fill="#1D5FE0" />
+          <rect x="22" y="17" width="3.5" height="3.5" fill="#0A2A66" />
+          <rect x="28" y="17" width="3.5" height="3.5" fill="#0A2A66" />
+          <rect x="17" y="22" width="3.5" height="3.5" fill="#0A2A66" />
+          <rect x="23" y="23" width="4" height="4" fill="#1D5FE0" />
+          <rect x="28.5" y="28.5" width="3" height="3" fill="#0A2A66" />
+          <rect x="17" y="28" width="4" height="3.5" fill="#0A2A66" />
+        </svg>
       </div>
+
+      <div className="ck-hero-id-foot">
+        <span className="ck-hero-id-chip">{isVerified ? 'Face Verified' : 'Digital ID'}</span>
+        <span className="ck-hero-id-rot">60s QR</span>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="ck-hero-id-wrap" aria-hidden={to ? undefined : 'true'}>
+      {to ? (
+        <Link to={to} className="ck-hero-id-link" aria-label="Open your Digital ID Card">
+          {cardInner}
+        </Link>
+      ) : (
+        cardInner
+      )}
     </div>
   )
 }
@@ -418,29 +459,67 @@ function DashboardSkeleton() {
 
 export default function DashboardPage() {
   const { user } = useAuth()
+  const isStudent = user.role === 'Student'
   const [data, setData] = useState(null)
+  const [faceStatus, setFaceStatus] = useState(null)
+  const [cardData, setCardData] = useState(null)
+  const [departmentName, setDepartmentName] = useState(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
 
-  const load = useCallback(async (background = false) => {
-    if (background) {
-      setRefreshing(true)
-    } else {
-      setLoading(true)
-    }
+  const load = useCallback(
+    async (background = false) => {
+      if (background) {
+        setRefreshing(true)
+      } else {
+        setLoading(true)
+      }
 
-    setError('')
+      setError('')
 
-    try {
-      setData(await api.dashboard())
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
+      try {
+        if (isStudent) {
+          const [dashRes, faceRes, cardRes] = await Promise.allSettled([
+            api.dashboard(),
+            FEATURES.faceVerification ? api.faceStatus() : Promise.resolve(null),
+            api.myCard(),
+          ])
+          if (dashRes.status === 'fulfilled') {
+            setData(dashRes.value)
+          } else {
+            setError(dashRes.reason?.message || 'Unable to refresh live campus data.')
+          }
+          if (faceRes.status === 'fulfilled') setFaceStatus(faceRes.value)
+          if (cardRes.status === 'fulfilled') setCardData(cardRes.value)
+        } else {
+          setData(await api.dashboard())
+        }
+      } catch (err) {
+        setError(err.message)
+      } finally {
+        setLoading(false)
+        setRefreshing(false)
+      }
+    },
+    [isStudent],
+  )
+
+  useEffect(() => {
+    if (!isStudent || !user.departmentId) return
+    let active = true
+    api
+      .departments()
+      .then((list) => {
+        if (!active) return
+        const match = list.find((item) => item.id === user.departmentId)
+        setDepartmentName(match?.name ?? null)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
     }
-  }, [])
+  }, [isStudent, user.departmentId])
 
   useEffect(() => {
     load()
@@ -468,9 +547,43 @@ export default function DashboardPage() {
   const greetingName = resolveGreetingName(user)
   const greeting = getKarachiGreeting()
   const todayLabel = formatKarachiDate()
-  const subtitle =
-    ROLE_SUBTITLES[user.role] ??
-    'Face-verified digital student identity and campus verification overview.'
+  const regNo = user.studentProfile?.regNo ?? user.username
+  const passwordDone = !user.mustChangePassword
+  const faceDone = faceStatus?.isRegistered === true
+  const cardDone = cardData?.card?.status === 'Active'
+  const studentCompletedCount = [passwordDone, faceDone, cardDone].filter(Boolean).length
+
+  const studentLifecycleStages = [
+    {
+      key: 'Activated',
+      label: 'Activated',
+      done: passwordDone,
+      hint: passwordDone ? 'Password updated' : 'Change password',
+      color: getStatusColor('Activated'),
+      to: null,
+    },
+    {
+      key: 'FaceRegistered',
+      label: 'Face Enrolled',
+      done: faceDone,
+      hint: faceDone ? 'Liveness ready' : 'Click to enroll',
+      color: getStatusColor('FaceRegistered'),
+      to: FEATURES.faceVerification ? '/face' : null,
+    },
+    {
+      key: 'CardIssued',
+      label: 'Card Issued',
+      done: cardDone,
+      hint: cardDone ? 'Active ID' : cardStatusSummary(cardData),
+      color: getStatusColor('CardIssued'),
+      to: '/my-card',
+    },
+  ]
+
+  const subtitle = isStudent
+    ? `ID ${regNo}${departmentName ? ` · ${departmentName}` : ''} — Your face-verified CampusKey digital ID, rotating 60s QR pass, and campus services.`
+    : (ROLE_SUBTITLES[user.role] ??
+      'Face-verified digital student identity and campus verification overview.')
 
   // Sort Recent Activity by importance: meaningful events first, routine sign-in/out collapsed
   const meaningfulEvents = recentActivity.filter(
@@ -527,6 +640,27 @@ export default function DashboardPage() {
           <p className="ck-dash-subtitle">{subtitle}</p>
 
           <div className="ck-dash-hero-toolbar">
+            {isStudent && (
+              <>
+                <Link to="/my-card" className="btn ck-hero-btn-primary">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                    <circle cx="7" cy="15" r="1.5" />
+                  </svg>
+                  Open Digital ID
+                </Link>
+                {FEATURES.faceVerification && (
+                  <Link to="/face" className="btn ck-hero-btn-ghost">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="10" r="3.5" />
+                      <path d="M6 20c1.2-2.7 3.4-4 6-4s4.8 1.3 6 4" />
+                    </svg>
+                    Face Passkey
+                  </Link>
+                )}
+              </>
+            )}
             {isIdentityAdmin && (
               <>
                 <Link to="/add-student" className="btn ck-hero-btn-primary">
@@ -577,13 +711,379 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <HeroIdCardIllustration />
+        <HeroIdCardIllustration
+          name={isStudent ? greetingName : null}
+          isVerified={isStudent ? cardDone && faceDone : true}
+          to={isStudent ? '/my-card' : null}
+        />
       </header>
 
       {error && <p className="form-error">{error}</p>}
 
       {loading && !data ? (
         <DashboardSkeleton />
+      ) : isStudent ? (
+        <>
+          {/* 4 Color-Accented Executive Student Tiles (Mirrors Mobile HomeScreen!) */}
+          <section className="ck-dash-stats" aria-label="Student quick services">
+            <Link to="/my-card" className="ck-dash-card ck-dash-stat ck-dash-stat-link">
+              <span
+                className="ck-stat-top-accent"
+                style={{ background: 'linear-gradient(90deg, #1D5FE0 0%, #60A5FA 100%)' }}
+                aria-hidden="true"
+              />
+              <div className="ck-dash-stat-head">
+                <span
+                  className="ck-dash-stat-icon"
+                  style={{ backgroundColor: '#EDF3FE', color: '#1D5FE0' }}
+                  aria-hidden="true"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                    <circle cx="7.5" cy="15" r="1.4" />
+                  </svg>
+                </span>
+                <span className={`ck-student-pill ${cardDone ? 'ck-student-pill-green' : 'ck-student-pill-blue'}`}>
+                  <i /> {cardDone ? 'LIVE' : 'ID'}
+                </span>
+              </div>
+              <strong className="ck-dash-stat-value ck-student-stat-val">
+                {loading && !cardData ? '—' : cardStatusSummary(cardData)}
+              </strong>
+              <span className="ck-dash-stat-label">Digital ID Card</span>
+              <span className="ck-dash-stat-hint">Rotating 60s QR pass</span>
+            </Link>
+
+            {FEATURES.faceVerification && (
+              <Link to="/face" className="ck-dash-card ck-dash-stat ck-dash-stat-link">
+                <span
+                  className="ck-stat-top-accent"
+                  style={{ background: 'linear-gradient(90deg, #0D9488 0%, #2DD4BF 100%)' }}
+                  aria-hidden="true"
+                />
+                <div className="ck-dash-stat-head">
+                  <span
+                    className="ck-dash-stat-icon"
+                    style={{ backgroundColor: '#F0FDFA', color: '#0F766E' }}
+                    aria-hidden="true"
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="10" r="3.5" />
+                      <path d="M6 20c1.2-2.7 3.4-4 6-4s4.8 1.3 6 4" />
+                      <path d="M4 4h3M4 4v3M20 4h-3M20 4v3" />
+                    </svg>
+                  </span>
+                  <span className={`ck-student-pill ${faceDone ? 'ck-student-pill-teal' : 'ck-student-pill-amber'}`}>
+                    <i /> {faceDone ? 'READY' : 'SETUP'}
+                  </span>
+                </div>
+                <strong className="ck-dash-stat-value ck-student-stat-val">
+                  {loading && !faceStatus ? '—' : faceDone ? 'Enrolled' : 'Pending'}
+                </strong>
+                <span className="ck-dash-stat-label">Face Passkey</span>
+                <span className="ck-dash-stat-hint">Liveness verification</span>
+              </Link>
+            )}
+
+            {FEATURES.borrowingLending && (
+              <Link to="/borrow" className="ck-dash-card ck-dash-stat ck-dash-stat-link">
+                <span
+                  className="ck-stat-top-accent"
+                  style={{ background: 'linear-gradient(90deg, #D97706 0%, #FBBF24 100%)' }}
+                  aria-hidden="true"
+                />
+                <div className="ck-dash-stat-head">
+                  <span
+                    className="ck-dash-stat-icon"
+                    style={{ backgroundColor: '#FEF3C7', color: '#B45309' }}
+                    aria-hidden="true"
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                      <path d="M9 7h6M9 11h4" />
+                    </svg>
+                  </span>
+                  <span className="ck-student-pill ck-student-pill-amber">20 ITEMS</span>
+                </div>
+                <strong className="ck-dash-stat-value ck-student-stat-val">Exchange</strong>
+                <span className="ck-dash-stat-label">Borrow &amp; Lend</span>
+                <span className="ck-dash-stat-hint">20 campus essentials</span>
+              </Link>
+            )}
+
+            <Link to={cardDone ? '/my-card' : '/face'} className="ck-dash-card ck-dash-stat ck-dash-stat-link">
+              <span
+                className="ck-stat-top-accent"
+                style={{ background: 'linear-gradient(90deg, #7C3AED 0%, #A78BFA 100%)' }}
+                aria-hidden="true"
+              />
+              <div className="ck-dash-stat-head">
+                <span
+                  className="ck-dash-stat-icon"
+                  style={{ backgroundColor: '#EDE9FE', color: '#6D28D9' }}
+                  aria-hidden="true"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 2L3 6v6c0 5.5 3.8 10.2 9 11.5 5.2-1.3 9-6 9-11.5V6l-9-4z" />
+                    <path d="M9 12l2 2 4-4" />
+                  </svg>
+                </span>
+                <span className="ck-student-pill ck-student-pill-purple">2FA ON</span>
+              </div>
+              <strong className="ck-dash-stat-value ck-student-stat-val">
+                {studentCompletedCount} / 3
+              </strong>
+              <span className="ck-dash-stat-label">Identity Readiness</span>
+              <span className="ck-dash-stat-hint">
+                {studentCompletedCount === 3 ? 'Fully verified profile' : 'Complete setup steps'}
+              </span>
+            </Link>
+          </section>
+
+          {/* Student Identity Lifecycle Card (Mirrors Mobile HomeScreen!) */}
+          <section className="ck-dash-card ck-dash-lifecycle" aria-label="Your verification progress">
+            <div className="ck-dash-section-head">
+              <div>
+                <span className="ck-dash-eyebrow">IDENTITY LIFECYCLE</span>
+                <h2>Your Verification Progress</h2>
+              </div>
+              <span
+                className={`ck-dash-total-pill ${studentCompletedCount === 3 ? 'ck-dash-total-pill-green' : ''}`}
+              >
+                {studentCompletedCount} / 3 Ready
+              </span>
+            </div>
+
+            <div
+              className="ck-dash-stacked-bar"
+              role="img"
+              aria-label={`${studentCompletedCount} of 3 identity verification steps completed`}
+              style={{ marginBottom: '18px' }}
+            >
+              {studentLifecycleStages.map((stage) => (
+                <div
+                  key={stage.key}
+                  className="ck-dash-stacked-seg"
+                  style={{
+                    flex: 1,
+                    backgroundColor: stage.done ? stage.color.bar : '#E3EAF4',
+                  }}
+                  title={`${stage.label}: ${stage.hint}`}
+                />
+              ))}
+            </div>
+
+            <div className="ck-dash-lifecycle-grid ck-dash-lifecycle-grid-3">
+              {studentLifecycleStages.map((stage, idx) => {
+                const boxStyle = stage.done
+                  ? { borderColor: stage.color.border, backgroundColor: stage.color.bg }
+                  : undefined
+                const inner = (
+                  <>
+                    <div className="ck-dash-stage-top">
+                      <span className="ck-dash-stage-step">
+                        <span
+                          className="ck-dash-step-dot"
+                          style={{ backgroundColor: stage.done ? stage.color.bar : '#CBD5E1' }}
+                        />
+                        Step {idx + 1}
+                      </span>
+                      <span
+                        className={stage.done ? 'ck-dash-stage-pct' : 'ck-dash-stage-empty-note'}
+                        style={stage.done ? { color: stage.color.color } : undefined}
+                      >
+                        {stage.done ? 'Completed' : 'Pending'}
+                      </span>
+                    </div>
+                    <div className="ck-dash-stage-main">
+                      <span
+                        className="ck-dash-stage-label"
+                        style={stage.done ? { color: stage.color.color } : undefined}
+                      >
+                        {stage.label}
+                      </span>
+                    </div>
+                    <div className="ck-dash-stage-foot">
+                      <span className="ck-dash-stage-hint">{stage.hint}</span>
+                      {stage.to && <span className="ck-dash-stage-cta">Open →</span>}
+                    </div>
+                  </>
+                )
+
+                return (
+                  <div key={stage.key} className="ck-dash-stage-wrap">
+                    {stage.to ? (
+                      <Link to={stage.to} className="ck-dash-stage" style={boxStyle}>
+                        {inner}
+                      </Link>
+                    ) : (
+                      <div className="ck-dash-stage" style={boxStyle}>
+                        {inner}
+                      </div>
+                    )}
+                    {idx < studentLifecycleStages.length - 1 && (
+                      <span className="ck-dash-stage-connector" aria-hidden="true">
+                        ›
+                      </span>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+
+          {/* Lower 2-Column Grid: Identity Security + Recent Activity */}
+          <section className="ck-dash-grid">
+            <article className="ck-dash-card ck-dash-security" aria-label="Identity security">
+              <div className="ck-dash-section-head">
+                <div>
+                  <span className="ck-dash-eyebrow">IDENTITY SECURITY</span>
+                  <h2>Live Protection Status</h2>
+                </div>
+                <span className="ck-shield-chip">
+                  <span className="ck-shield-dot" aria-hidden="true" />
+                  Shield active
+                </span>
+              </div>
+
+              <div className="ck-dash-sec-list">
+                <div className="ck-dash-sec-row">
+                  <div className="ck-dash-sec-left">
+                    <span className="ck-dash-sec-badge ck-dash-sec-badge-green" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 2L3 6v6c0 5.5 3.8 10.2 9 11.5 5.2-1.3 9-6 9-11.5V6l-9-4z" />
+                        <path d="M9 12l2 2 4-4" />
+                      </svg>
+                    </span>
+                    <div className="ck-dash-sec-copy">
+                      <strong>Face Liveness Protection</strong>
+                      <span>
+                        {faceDone
+                          ? 'Encrypted 512-D profile active with anti-spoofing'
+                          : 'Enroll your face to enable live biometric checks'}
+                      </span>
+                    </div>
+                  </div>
+                  <span className={`ck-student-pill ${faceDone ? 'ck-student-pill-teal' : 'ck-student-pill-amber'}`}>
+                    {faceDone ? 'ACTIVE' : 'PENDING'}
+                  </span>
+                </div>
+
+                <div className="ck-dash-sec-row">
+                  <div className="ck-dash-sec-left">
+                    <span className="ck-dash-sec-badge ck-dash-sec-badge-blue" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="3" width="7" height="7" rx="1" />
+                        <rect x="14" y="3" width="7" height="7" rx="1" />
+                        <rect x="3" y="14" width="7" height="7" rx="1" />
+                        <path d="M14 14h3v3h-3zM18 18h3v3h-3z" />
+                      </svg>
+                    </span>
+                    <div className="ck-dash-sec-copy">
+                      <strong>60-Second Rotating QR</strong>
+                      <span>Cryptographically signed per card to prevent screenshots</span>
+                    </div>
+                  </div>
+                  <span className="ck-student-pill ck-student-pill-blue">HMAC-256</span>
+                </div>
+
+                <div className="ck-dash-sec-row">
+                  <div className="ck-dash-sec-left">
+                    <span className="ck-dash-sec-badge ck-dash-sec-badge-amber" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                      </svg>
+                    </span>
+                    <div className="ck-dash-sec-copy">
+                      <strong>Email Two-Factor Authentication</strong>
+                      <span>6-digit OTP verification required on every sign-in</span>
+                    </div>
+                  </div>
+                  <span className="ck-student-pill ck-student-pill-green">ENABLED</span>
+                </div>
+              </div>
+            </article>
+
+            <article className="ck-dash-card ck-dash-activity" aria-label="Recent activity">
+              <div className="ck-dash-section-head">
+                <div>
+                  <span className="ck-dash-eyebrow">AUDIT TRAIL</span>
+                  <h2>Recent Activity</h2>
+                </div>
+                <span className="ck-dash-tz-note">Your account</span>
+              </div>
+
+              {meaningfulEvents.length > 0 || routineEvents.length > 0 ? (
+                <ul className="ck-dash-activity-list">
+                  {meaningfulEvents.map((entry, idx) => {
+                    const meta = getActivityMeta(entry.action)
+                    return (
+                      <li
+                        key={`${entry.createdAtUtc}-${entry.action}-${idx}`}
+                        className="ck-dash-activity-item"
+                      >
+                        <span
+                          className={`ck-dash-act-icon ck-dash-act-icon-${meta.tone}`}
+                          aria-hidden="true"
+                        >
+                          {meta.svg}
+                        </span>
+                        <div className="ck-dash-act-body">
+                          <p className="ck-dash-act-label">{entry.label}</p>
+                          <span className="ck-dash-act-actor">{entry.actor ?? 'System'}</span>
+                        </div>
+                        <time
+                          className="ck-dash-act-time"
+                          dateTime={entry.createdAtUtc}
+                          title={formatKarachiDateTime(entry.createdAtUtc)}
+                        >
+                          {formatRelativeTime(entry.createdAtUtc)}
+                        </time>
+                      </li>
+                    )
+                  })}
+
+                  {routineEvents.length > 0 && (
+                    <li className="ck-dash-activity-item ck-dash-activity-routine">
+                      <span
+                        className="ck-dash-act-icon ck-dash-act-icon-routine"
+                        aria-hidden="true"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                          <polyline points="10 17 15 12 10 7" />
+                          <line x1="15" y1="12" x2="3" y2="12" />
+                        </svg>
+                      </span>
+                      <div className="ck-dash-act-body">
+                        <p className="ck-dash-act-label ck-dash-act-label-muted">
+                          {routineEvents.length === 1
+                            ? '1 sign-in / sign-out event'
+                            : `${routineEvents.length} sign-in / sign-out events`}
+                        </p>
+                        <span className="ck-dash-act-actor">Routine session activity</span>
+                      </div>
+                      <time
+                        className="ck-dash-act-time"
+                        dateTime={routineEvents[0].createdAtUtc}
+                        title={formatKarachiDateTime(routineEvents[0].createdAtUtc)}
+                      >
+                        {formatRelativeTime(routineEvents[0].createdAtUtc)}
+                      </time>
+                    </li>
+                  )}
+                </ul>
+              ) : (
+                <div className="ck-dash-empty">
+                  <p>No activity recorded yet. Face checks, digital ID scans, and borrow requests will appear here.</p>
+                </div>
+              )}
+            </article>
+          </section>
+        </>
       ) : data ? (
         <>
           {/* 4 Color-Accented Stat Cards */}
